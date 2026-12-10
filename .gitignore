@@ -1,0 +1,20 @@
+# Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Credentials and local overrides
+.env
+configs/live.json
+
+# Upstream checkout is pinned by SHA, re-clone instead of committing it
+vendor/tau2-bench/
+
+# Local scratch
+.tmp/
+*.log

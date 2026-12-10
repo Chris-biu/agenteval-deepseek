@@ -1,0 +1,36 @@
+{
+  "profile": "offline",
+  "seed": 42,
+  "limits": {
+    "max_turns": 30,
+    "max_tool_calls": 60,
+    "timeout_s": 120
+  },
+  "strategies": {
+    "routing": false,
+    "context": false,
+    "validator": false
+  },
+  "models": {
+    "agent": {
+      "model": null,
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "base_url": null,
+      "temperature": 0.0
+    },
+    "user": {
+      "model": null,
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "base_url": null,
+      "temperature": 0.0
+    }
+  },
+  "budget": {
+    "currency": "CNY",
+    "max_total": null,
+    "price_source": null
+  },
+  "offline": {
+    "script": "fixtures/order_cancel.json"
+  }
+}
