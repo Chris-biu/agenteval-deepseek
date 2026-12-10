@@ -64,11 +64,14 @@ Implemented so far:
 .venv/Scripts/python.exe -m agenteval probe --task-id 28 # five upstream entry points + reset check
 .venv/Scripts/python.exe -m agenteval smoke --mode oracle # official orchestrator + grader, no model
 .venv/Scripts/python.exe -m agenteval smoke --mode silent # same pipeline, no tool calls (control)
+.venv/Scripts/python.exe -m agenteval run --manifest manifests/dev.json --run-id dev-b --mode silent
+.venv/Scripts/python.exe -m agenteval resume --run-id dev-b
+.venv/Scripts/python.exe -m agenteval report --run-id dev-b
 ```
 
-Commands appear here only once they actually run; `run`, `resume`, `replay`,
-`report` and `compare` are added by their milestones. Live model runs are blocked
-on credentials — see `docs/LIVE-STATUS.md`.
+Commands appear here only once they actually run; `replay` and `compare` are
+added by their milestones. Live model runs are blocked on credentials — see
+`docs/LIVE-STATUS.md`.
 
 ## Offline vs live
 

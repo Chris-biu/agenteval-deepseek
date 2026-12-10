@@ -1,0 +1,34 @@
+# Run report: m2.1-partial
+
+Arm **B**, mode **silent**, 1 trial(s) per task, online verified: **no**
+
+| Metric | Value |
+| --- | --- |
+| Planned trials | 12 |
+| Completed | 3 |
+| Missing | 9 (absent 9, recorded 0) |
+| Unexpected records | 0 |
+| Success (reward = 1.0) | 0 / 12 = 0.0% |
+| Success over completed | 0 / 3 = 0.0% |
+| Input tokens (known) | 0 (coverage 0/3) |
+| Output tokens (known) | 0 (coverage 0/3) |
+| Cost (known) | unknown CNY (coverage 0/3) |
+
+## Trials
+
+| Task | Trial | Status | Reward | Termination | Tool calls | Error |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 1 | completed | 0.00 | user_stop | 0 |  |
+| 5 | 1 | completed | 0.00 | user_stop | 0 |  |
+| 19 | 1 | completed | 0.00 | user_stop | 0 |  |
+| 28 | 1 | absent |  |  |  | no record |
+| 31 | 1 | absent |  |  |  | no record |
+| 32 | 1 | absent |  |  |  | no record |
+| 33 | 1 | absent |  |  |  | no record |
+| 35 | 1 | absent |  |  |  | no record |
+| 39 | 1 | absent |  |  |  | no record |
+| 43 | 1 | absent |  |  |  | no record |
+| 45 | 1 | absent |  |  |  | no record |
+| 51 | 1 | absent |  |  |  | no record |
+
+written        C:\Users\lvsha\AppData\Local\Temp\pytmp\partial.md

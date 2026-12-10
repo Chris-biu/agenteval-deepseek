@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**M2.1**（批量入口、断点恢复与离线汇总）。M0.1–M0.3、M1.1 通过；M1.2 离线部分通过、在线部分受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
+当前任务：**M2.2**（逐题归因，确定实验顺序）。M0.1–M0.3、M1.1、M2.1 通过；M1.2 离线通过、在线受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -9,7 +9,7 @@
 | M0.3 | 假成功与超时恢复 | 通过 | 11 个夹具：7 PASS／4 FAIL，失败原因分别为 `claimed_success_without_write`、`status_mismatch`、`write_result_pending_verification`、`termination:max_turns`；`pytest -q` 63 passed。`evidence/m0.3-faults-recovery.md`、`runs/m0.3-*` |
 | M1.1 | 固定上游与清单 | 通过 | `probe --task-id 28` 退出 0：五个入口全部解析、15 个工具、政策 6699 字符、重置两次同摘要、写入后重置复原；`manifests verify` 退出 0；`pytest -q` 88 passed。`evidence/upstream.md`、`manifests/*.json` |
 | M1.2 | 三条真实冒烟 | 部分完成 | 离线：`smoke --mode oracle` 退出 0，三题官方 reward 均 1.00、0 工具错误、泄漏检查 clean；`smoke --mode silent` 三题均 0.00（对照）。在线：`smoke --mode live` 退出 2，`smoke_blocked`，缺模型 ID／密钥／额度。`evidence/m1.2-adapter-smoke.md`、`runs/m1.2-*` |
-| M2.1 | 批量、续跑、离线汇总 | 进行中 | — |
+| M2.1 | 批量、续跑、离线汇总 | 通过 | `run --limit 5` → `resume`（ran 7 skipped 5）→ 再 `resume`（ran 0 skipped 12）；删 `index.jsonl` 后报告逐字相同；损坏副本被指名。`pytest -q` 110 passed。`evidence/m2.1-batch.md`、`runs/m2.1-dev-oracle/` |
 | M2.1 | 批量、续跑、离线汇总 | 待办 | — |
 | M2.2 | 开发集失败归因 | 待办 | — |
 | M3.1 | R 路由 | 待办 | — |
@@ -116,3 +116,21 @@
 ## 会话记录格式
 
 每次追加一条：日期和任务编号、做了什么、实际命令与退出码、预期与实际、证据路径、未解决的问题、下一条可执行命令。遇到范围或实验口径变化，记录原方案、新方案、理由、负责人决定及受影响的运行编号。
+
+### 2026-12-10 · M2.1 · 通过
+
+做了什么：`eval/store.py`（原子写记录、损坏识别、索引重建）、`eval/runner.py`（先落计划再逐条执行、按记录续跑）、`eval/report.py`（只从原始记录重算）、`eval/executors.py`（离线执行器），以及 `run`／`resume`／`report` 三个命令。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `run --manifest manifests/dev.json --run-id m2.1-dev-oracle --mode oracle --limit 5` | 0 | planned 12，ran 5 |
+| `resume --run-id m2.1-dev-oracle` | 0 | ran 7，skipped 5 |
+| `resume`（再次） | 0 | ran 0，skipped 12 |
+| `report --run-id m2.1-dev-oracle` | 0 | 12 completed，0 missing，success 12/12 |
+| 删 `index.jsonl` 后 `report` | 0 | 与删除前逐字相同 |
+| 破坏副本一条记录后 `report` | 0 | 指名 `trials/31/.../record.json` 与解析错误 |
+| `python -m pytest -q` | 0 | 110 passed |
+
+注意：这批记录是 `mode=oracle/silent` 的**管线验证**，每条记录都带 `online_verified: false`，不是模型基线结果。证据 `evidence/m2.1-batch.md`、`runs/m2.1-dev-oracle/`、`reports/m2.1-dev-oracle.md`。
+
+未解决：重试（attempt>1）尚未自动实现，失败记为 missing；费用与 token 覆盖率在离线运行中为 0，等在线模型。

@@ -1,0 +1,10 @@
+2026-12-10 16:23:50.232 +08:00 | WARNING  | tau2.utils.utils:<module>:14 - No .env file found
+2026-12-10 16:23:50.232 +08:00 | INFO     | tau2.utils.utils:<module>:27 - Using data directory from source: C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\vendor\tau2-bench\data
+run            m2.1-partial
+arm/mode       B / silent
+planned        12
+ran            3
+skipped        0 (already recorded)
+spent          0.0000 CNY
+index          3 records
+records        C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\runs\m2.1-partial\trials

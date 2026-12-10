@@ -1,0 +1,40 @@
+# Run report: m2.1-dev-oracle
+
+Arm **B**, mode **oracle**, 1 trial(s) per task, online verified: **no**
+
+| Metric | Value |
+| --- | --- |
+| Planned trials | 12 |
+| Completed | 11 |
+| Missing | 1 (absent 1, recorded 0) |
+| Unexpected records | 0 |
+| Success (reward = 1.0) | 11 / 12 = 91.7% |
+| Success over completed | 11 / 11 = 100.0% |
+| Input tokens (known) | 0 (coverage 0/11) |
+| Output tokens (known) | 0 (coverage 0/11) |
+| Cost (known) | unknown CNY (coverage 0/11) |
+
+## Trials
+
+| Task | Trial | Status | Reward | Termination | Tool calls | Error |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 1 | completed | 1.00 | user_stop | 11 |  |
+| 5 | 1 | completed | 1.00 | user_stop | 5 |  |
+| 19 | 1 | completed | 1.00 | user_stop | 7 |  |
+| 28 | 1 | completed | 1.00 | user_stop | 11 |  |
+| 31 | 1 | absent |  |  |  | no record |
+| 32 | 1 | completed | 1.00 | user_stop | 13 |  |
+| 33 | 1 | completed | 1.00 | user_stop | 6 |  |
+| 35 | 1 | completed | 1.00 | user_stop | 7 |  |
+| 39 | 1 | completed | 1.00 | user_stop | 5 |  |
+| 43 | 1 | completed | 1.00 | user_stop | 5 |  |
+| 45 | 1 | completed | 1.00 | user_stop | 5 |  |
+| 51 | 1 | completed | 1.00 | user_stop | 6 |  |
+
+## Damaged records
+
+| File | Reason |
+| --- | --- |
+| `C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\runs\m2.1-corrupt-copy\trials\31\trial-1\attempt-1\record.json` | unreadable: Invalid control character at: line 1 column 34 (char 33) |
+
+written        C:\Users\lvsha\AppData\Local\Temp\pytmp\corrupt-report.md

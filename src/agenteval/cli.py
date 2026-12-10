@@ -94,6 +94,26 @@ def _build_parser() -> argparse.ArgumentParser:
     smoke.add_argument("--out", default=None)
     smoke.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
     smoke.add_argument("--json", action="store_true")
+
+    run = sub.add_parser("run", help="run every planned trial for one arm")
+    run.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
+    run.add_argument("--manifest", required=True)
+    run.add_argument("--run-id", required=True)
+    run.add_argument("--mode", required=True, choices=("oracle", "silent", "live"))
+    run.add_argument("--trials", type=int, default=1)
+    run.add_argument("--limit", type=int, default=None, help="stop after N new trials")
+    run.add_argument("--out", default=None)
+
+    resume = sub.add_parser("resume", help="finish the trials a run is missing")
+    resume.add_argument("--run-id", required=True)
+    resume.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
+    resume.add_argument("--limit", type=int, default=None)
+    resume.add_argument("--out", default=None)
+
+    report = sub.add_parser("report", help="rebuild the report from raw records")
+    report.add_argument("--run-id", required=True)
+    report.add_argument("--out", default=None)
+    report.add_argument("--write", default=None, help="also write markdown here")
     return parser
 
 
@@ -378,6 +398,116 @@ def cmd_smoke(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_store(run_id: str, out: str | None) -> Any:
+    from .eval.store import RunStore
+
+    base = Path(out) if out else PROJECT_ROOT / "runs" / run_id
+    return RunStore(base)
+
+
+def _plan_for(args: argparse.Namespace, config: Any) -> Any:
+    from .eval.runner import RunPlan, config_digest, now_utc
+    from .manifests import load_manifest, sha256_file
+
+    manifest_path = Path(args.manifest)
+    if not manifest_path.is_absolute():
+        manifest_path = PROJECT_ROOT / manifest_path
+    document = load_manifest(manifest_path)
+    manifest_sha = sha256_file(manifest_path)
+    digest = config_digest(config.path, config.arm, args.mode, manifest_sha)
+    return RunPlan(
+        run_id=args.run_id,
+        arm=config.arm,
+        mode=args.mode,
+        task_ids=list(document["task_ids"]),
+        trials=int(getattr(args, "trials", 1) or 1),
+        seed=config.seed,
+        config_digest=digest,
+        manifest=str(manifest_path.relative_to(PROJECT_ROOT)),
+        manifest_sha=manifest_sha,
+        budget_max=config.budget.max_total,
+        currency=config.budget.currency,
+        created_utc=now_utc(),
+    )
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    from .eval.executors import make_executor
+    from .eval.runner import run_plan
+
+    config = load_config(args.config)
+    plan = _plan_for(args, config)
+    store = _run_store(plan.run_id, args.out)
+
+    if store.plan_path.exists():
+        existing = store.load_plan()
+        if existing.get("config_digest") != plan.config_digest:
+            print(
+                "error: this run id was created with a different config, manifest or "
+                "arm. Use a new run id instead of overwriting a run.",
+                file=sys.stderr,
+            )
+            return 2
+        print(f"run            {plan.run_id} (existing plan reused)")
+
+    executor = make_executor(config, plan.mode)
+    result = run_plan(plan, executor, store, limit=args.limit)
+    indexed, problems = store.rebuild_index()
+    print(f"run            {plan.run_id}")
+    print(f"arm/mode       {plan.arm} / {plan.mode}")
+    print(f"planned        {result['planned']}")
+    print(f"ran            {result['ran']}")
+    print(f"skipped        {result['skipped']} (already recorded)")
+    print(f"spent          {result['spent']:.4f} {result['currency']}")
+    print(f"index          {indexed} records" + (f", {len(problems)} damaged" if problems else ""))
+    print(f"records        {store.run_dir / 'trials'}")
+    return 0
+
+
+def cmd_resume(args: argparse.Namespace) -> int:
+    from .eval.runner import RunPlan, config_digest, run_plan
+    from .eval.executors import make_executor
+
+    config = load_config(args.config)
+    store = _run_store(args.run_id, args.out)
+    plan = RunPlan.from_dict(store.load_plan())
+    expected = config_digest(config.path, plan.arm, plan.mode, plan.manifest_sha)
+    if expected != plan.config_digest:
+        print(
+            "error: config or manifest changed since this run started; refusing to mix "
+            "records. Create a new run id.",
+            file=sys.stderr,
+        )
+        return 2
+    executor = make_executor(config, plan.mode)
+    result = run_plan(plan, executor, store, limit=args.limit, skip_existing=True)
+    indexed, problems = store.rebuild_index()
+    print(f"run            {plan.run_id}")
+    print(f"planned        {result['planned']}")
+    print(f"ran            {result['ran']}")
+    print(f"skipped        {result['skipped']} (already recorded)")
+    print(f"index          {indexed} records" + (f", {len(problems)} damaged" if problems else ""))
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    from .eval.report import build_report, render_markdown
+    from .eval.runner import RunPlan
+
+    store = _run_store(args.run_id, args.out)
+    plan = RunPlan.from_dict(store.load_plan())
+    report = build_report(store, plan)
+    markdown = render_markdown(report)
+    print(markdown)
+    target = Path(args.write) if args.write else PROJECT_ROOT / "reports" / f"{plan.run_id}.md"
+    if not target.is_absolute():
+        target = PROJECT_ROOT / target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(markdown, encoding="utf-8", newline="\n")
+    print(f"written        {target}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -392,6 +522,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_probe(args)
         if args.command == "smoke":
             return cmd_smoke(args)
+        if args.command == "run":
+            return cmd_run(args)
+        if args.command == "resume":
+            return cmd_resume(args)
+        if args.command == "report":
+            return cmd_report(args)
     except AgentEvalError as exc:
         print(f"error[{exc.code}]: {exc}", file=sys.stderr)
         return 2
