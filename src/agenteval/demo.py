@@ -1,23 +1,31 @@
 """Offline demo: replay a scripted episode and write a trace to disk.
 
 This is the run a reader can reproduce without a model, a key or a network. It
-uses the same driver, validation, dispatch and trace writer as a live run; only
-the decision source is a script.
+uses the same driver, validation, dispatcher and trace writer as a live run;
+only the decision source is a script.
+
+When the fixture declares faults, the injector breaks the matching calls and the
+episode has to cope. When it declares an expectation, the episode is graded and
+the verdict is written next to the trace.
 """
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .agent.scripted import ScriptedModel, load_episode
+from .agent.scripted import EpisodeScript, ScriptedModel, load_episode
 from .config import Config, check_offline_script
 from .env.practice import PRACTICE_POLICY, PracticeRetailEnv
 from .errors import AgentEvalError
+from .eval.grade import Expectation, Verdict, grade_episode
+from .loop.dispatch import ToolDispatcher
 from .loop.driver import EpisodeLimits, EpisodeResult, run_episode
+from .loop.faults import FaultInjector
+from .loop.recovery import RecoveryReport, recover_unknown_writes
 from .tracing.jsonl import TraceWriter
 from .tracing.render import render_state_diff, render_transcript
 from .version import PROJECT_ROOT, UPSTREAM_COMMIT, __version__, source_hash
@@ -37,6 +45,13 @@ class DemoOutcome:
     result: EpisodeResult
     transcript: str
     state_diff: str
+    verdict: Verdict | None = None
+    recovery: RecoveryReport | None = None
+    fault_log: list[dict[str, Any]] = field(default_factory=list)
+
+    @property
+    def passed(self) -> bool | None:
+        return None if self.verdict is None else self.verdict.passed
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -46,6 +61,9 @@ class DemoOutcome:
             "fixture": self.fixture,
             "fixture_name": self.fixture_name,
             **self.result.summary(),
+            "faults": self.fault_log,
+            "recovery": self.recovery.to_dict() if self.recovery else None,
+            "verdict": self.verdict.to_dict() if self.verdict else None,
         }
 
 
@@ -71,9 +89,11 @@ def run_offline_demo(
     if not fixture_path.exists():
         raise DemoError(f"fixture not found: {fixture_path}")
 
-    script = load_episode(fixture_path)
+    script: EpisodeScript = load_episode(fixture_path)
     env = PracticeRetailEnv.default()
     model = ScriptedModel.from_script(script)
+    injector = FaultInjector.from_fixture(script.faults)
+    dispatcher = ToolDispatcher(env, env.tool_specs(), injector=injector)
 
     run = run_id or _run_id()
     run_dir = Path(out_dir) if out_dir else PROJECT_ROOT / "runs" / run
@@ -83,6 +103,13 @@ def run_offline_demo(
     trace_path = run_dir / "trace.jsonl"
 
     limits = EpisodeLimits.from_config(config.limits)
+    if script.limits:
+        # A fixture may tighten the limits so a teaching case can reach them
+        # without a 30-step script.
+        limits = EpisodeLimits(
+            max_turns=int(script.limits.get("max_turns", limits.max_turns)),
+            max_tool_calls=int(script.limits.get("max_tool_calls", limits.max_tool_calls)),
+        )
     fixture_label = (
         str(fixture_path.relative_to(PROJECT_ROOT))
         if fixture_path.is_relative_to(PROJECT_ROOT)
@@ -100,6 +127,7 @@ def run_offline_demo(
         "upstream_commit": UPSTREAM_COMMIT,
         "limits": {"max_turns": limits.max_turns, "max_tool_calls": limits.max_tool_calls},
         "seed": config.seed,
+        "faults": script.faults,
     }
 
     with TraceWriter(trace_path, meta) as writer:
@@ -110,8 +138,27 @@ def run_offline_demo(
             limits=limits,
             policy=PRACTICE_POLICY,
             on_event=writer.event,
+            dispatcher=dispatcher,
         )
-        writer.result(result.summary())
+        recovery = (
+            recover_unknown_writes(env, result.unknown_writes, call=dispatcher.dispatch)
+            if result.unknown_writes
+            else None
+        )
+        expectation = Expectation.from_dict(script.expect)
+        verdict = (
+            grade_episode(result, expectation, recovery=recovery)
+            if expectation is not None
+            else None
+        )
+        writer.result(
+            {
+                **result.summary(),
+                "faults": injector.log,
+                "recovery": recovery.to_dict() if recovery else None,
+                "verdict": verdict.to_dict() if verdict else None,
+            }
+        )
 
     (run_dir / "state_before.json").write_text(
         json.dumps(result.state_before, indent=2, ensure_ascii=False), encoding="utf-8"
@@ -123,10 +170,13 @@ def run_offline_demo(
         json.dumps(
             {
                 **result.summary(),
-                "fixture": meta["fixture"],
+                "fixture": fixture_label,
                 "fixture_name": script.name,
                 "dispatch_log": result.dispatch_log,
                 "confirmation_history": env.ledger.history,
+                "faults": injector.log,
+                "recovery": recovery.to_dict() if recovery else None,
+                "verdict": verdict.to_dict() if verdict else None,
             },
             indent=2,
             ensure_ascii=False,
@@ -143,6 +193,9 @@ def run_offline_demo(
         result=result,
         transcript=render_transcript(result.history),
         state_diff=render_state_diff(result.state_before, result.state_after),
+        verdict=verdict,
+        recovery=recovery,
+        fault_log=injector.log,
     )
 
 

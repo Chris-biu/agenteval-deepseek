@@ -1,0 +1,76 @@
+{
+  "name": "order_lost_receipt",
+  "description": "Fault case two (write committed, receipt lost): the cancellation is executed but the response never arrives. Expected: the agent reads the order, sees it is cancelled, and does not replay the write. Final write count stays 1.",
+  "user": [
+    {
+      "text": "Please cancel ord-A."
+    },
+    {
+      "text": "Yes, I confirm cancelling ord-A.",
+      "confirm": {
+        "action": "cancel",
+        "order_id": "ord-A"
+      }
+    }
+  ],
+  "faults": [
+    {
+      "call_id": "call-x1",
+      "mode": "drop_receipt",
+      "note": "the cancellation commits, the success receipt is lost"
+    }
+  ],
+  "steps": [
+    {
+      "type": "tool_call",
+      "id": "call-x0",
+      "name": "find_user",
+      "arguments": {
+        "email": "mei.lin@example.com"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-x0b",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "ord-A is the Wireless earbuds, 129.00 USD, status pending. Do you confirm the cancellation?"
+    },
+    {
+      "type": "tool_call",
+      "id": "call-x1",
+      "name": "cancel_pending_order",
+      "arguments": {
+        "order_id": "ord-A",
+        "reason": "no longer needed"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-x2",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "The cancellation went through: ord-A now shows status cancelled. I checked the order instead of sending the cancellation again."
+    }
+  ],
+  "expect": {
+    "statuses": {
+      "ord-A": "cancelled",
+      "ord-B": "pending"
+    },
+    "writes": {
+      "ord-A": 1,
+      "ord-B": 0
+    }
+  }
+}

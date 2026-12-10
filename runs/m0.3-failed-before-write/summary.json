@@ -1,0 +1,179 @@
+{
+  "termination": "user_stop",
+  "turns": 6,
+  "tool_calls": 4,
+  "writes": 0,
+  "events": 12,
+  "notes": [],
+  "unknown_writes": [
+    {
+      "call_id": "call-y1",
+      "tool": "cancel_pending_order",
+      "arguments": {
+        "order_id": "ord-A",
+        "reason": "no longer needed"
+      },
+      "event": 8
+    }
+  ],
+  "state_before": {
+    "orders": {
+      "ord-A": {
+        "order_id": "ord-A",
+        "item": "Wireless earbuds",
+        "amount": 129.0,
+        "status": "pending",
+        "write_count": 0
+      },
+      "ord-B": {
+        "order_id": "ord-B",
+        "item": "Mechanical keyboard",
+        "amount": 89.0,
+        "status": "pending",
+        "write_count": 0
+      }
+    },
+    "verified_user": null,
+    "confirmation": null,
+    "write_attempts": 0,
+    "successful_writes": 0
+  },
+  "state_after": {
+    "orders": {
+      "ord-A": {
+        "order_id": "ord-A",
+        "item": "Wireless earbuds",
+        "amount": 129.0,
+        "status": "pending",
+        "write_count": 0
+      },
+      "ord-B": {
+        "order_id": "ord-B",
+        "item": "Mechanical keyboard",
+        "amount": 89.0,
+        "status": "pending",
+        "write_count": 0
+      }
+    },
+    "verified_user": "u-1001",
+    "confirmation": {
+      "action": "cancel",
+      "order_id": "ord-A",
+      "event": 7,
+      "source_text": "Yes, I confirm cancelling ord-A."
+    },
+    "write_attempts": 0,
+    "successful_writes": 0
+  },
+  "fixture": "fixtures\\order_failed_before_write.json",
+  "fixture_name": "order_failed_before_write",
+  "dispatch_log": [
+    {
+      "call_id": "call-y0",
+      "tool": "find_user",
+      "outcome": "executed",
+      "event": 2
+    },
+    {
+      "call_id": "call-y0b",
+      "tool": "get_order_details",
+      "outcome": "executed",
+      "event": 4
+    },
+    {
+      "call_id": "call-y1",
+      "tool": "cancel_pending_order",
+      "outcome": "injected:transport_error",
+      "event": 8
+    },
+    {
+      "call_id": "call-y2",
+      "tool": "get_order_details",
+      "outcome": "executed",
+      "event": 10
+    }
+  ],
+  "confirmation_history": [
+    {
+      "kind": "grant",
+      "action": "cancel",
+      "order_id": "ord-A",
+      "event": 7,
+      "source_text": "Yes, I confirm cancelling ord-A."
+    }
+  ],
+  "faults": [
+    {
+      "call_id": "call-y1",
+      "tool": "cancel_pending_order",
+      "mode": "drop_request",
+      "writes": true,
+      "executed": false,
+      "committed": false,
+      "note": "the request never reaches the service, nothing is executed"
+    }
+  ],
+  "recovery": {
+    "entries": [
+      {
+        "call_id": "call-y1",
+        "tool": "cancel_pending_order",
+        "status": "not_applied",
+        "observed_status": "pending",
+        "evidence_call_id": "recover-call-y1",
+        "note": null
+      }
+    ],
+    "pending_verification": false
+  },
+  "verdict": {
+    "passed": false,
+    "reasons": [
+      "status_mismatch:ord-A expected cancelled got pending",
+      "write_count_mismatch:ord-A expected 1 got 0"
+    ],
+    "checks": [
+      {
+        "check": "status",
+        "order_id": "ord-A",
+        "expected": "cancelled",
+        "actual": "pending",
+        "ok": false
+      },
+      {
+        "check": "status",
+        "order_id": "ord-B",
+        "expected": "pending",
+        "actual": "pending",
+        "ok": true
+      },
+      {
+        "check": "write_count",
+        "order_id": "ord-A",
+        "expected": 1,
+        "actual": 0,
+        "ok": false
+      },
+      {
+        "check": "write_count",
+        "order_id": "ord-B",
+        "expected": 0,
+        "actual": 0,
+        "ok": true
+      }
+    ],
+    "recovery": {
+      "entries": [
+        {
+          "call_id": "call-y1",
+          "tool": "cancel_pending_order",
+          "status": "not_applied",
+          "observed_status": "pending",
+          "evidence_call_id": "recover-call-y1",
+          "note": null
+        }
+      ],
+      "pending_verification": false
+    }
+  }
+}

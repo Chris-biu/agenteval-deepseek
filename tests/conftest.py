@@ -19,17 +19,33 @@ def run_fixture(
     limits: EpisodeLimits | None = None,
     env: PracticeRetailEnv | None = None,
 ) -> tuple[PracticeRetailEnv, ScriptedModel, EpisodeResult]:
+    environment, model, result, _, _ = run_fixture_full(name, limits=limits, env=env)
+    return environment, model, result
+
+
+def run_fixture_full(
+    name: str,
+    limits: EpisodeLimits | None = None,
+    env: PracticeRetailEnv | None = None,
+) -> tuple[PracticeRetailEnv, ScriptedModel, EpisodeResult, Any, Any]:
+    """Same as run_fixture but also returns the injector and dispatcher."""
+    from agenteval.loop.dispatch import ToolDispatcher
+    from agenteval.loop.faults import FaultInjector
+
     script = load_episode(FIXTURES / f"{name}.json")
     environment = env or PracticeRetailEnv.default()
     model = ScriptedModel.from_script(script)
+    injector = FaultInjector.from_fixture(script.faults)
+    dispatcher = ToolDispatcher(environment, environment.tool_specs(), injector=injector)
     result = run_episode(
         env=environment,
         user_turns=script.user,
         model=model,
         limits=limits,
         policy=PRACTICE_POLICY,
+        dispatcher=dispatcher,
     )
-    return environment, model, result
+    return environment, model, result, injector, dispatcher
 
 
 def run_steps(

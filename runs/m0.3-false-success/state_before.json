@@ -1,0 +1,22 @@
+{
+  "orders": {
+    "ord-A": {
+      "order_id": "ord-A",
+      "item": "Wireless earbuds",
+      "amount": 129.0,
+      "status": "pending",
+      "write_count": 0
+    },
+    "ord-B": {
+      "order_id": "ord-B",
+      "item": "Mechanical keyboard",
+      "amount": 89.0,
+      "status": "pending",
+      "write_count": 0
+    }
+  },
+  "verified_user": null,
+  "confirmation": null,
+  "write_attempts": 0,
+  "successful_writes": 0
+}

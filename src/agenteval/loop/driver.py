@@ -5,11 +5,11 @@ Who does what, because this is the place where double execution creeps in:
 * the **driver** advances the conversation, dispatches tool requests and decides
   when to stop;
 * the **model** only returns one assistant turn;
+* the **dispatcher** executes at most one request per call id;
 * the **environment** only executes one already-validated request.
 
-A tool request is dispatched at most once per call id. A repeated id returns the
-cached result with ``cached=True`` and performs no second write, which is what
-makes a re-delivered receipt harmless.
+A tool request is dispatched at most once per call id, so a re-delivered receipt
+returns the cached result and performs no second write.
 """
 
 from __future__ import annotations
@@ -20,8 +20,10 @@ from typing import Any, Callable, Sequence
 from ..agent.base import DecisionModel
 from ..agent.scripted import ScriptExhausted
 from ..env.practice import PracticeRetailEnv, UserTurn
-from ..env.schema import validate_arguments
-from ..messages import Message, ToolCall, ToolResult, ToolSpec, tool_message
+from ..messages import Message, ToolCall, ToolSpec, tool_message
+from .dispatch import ToolDispatcher
+from .faults import FaultInjector
+from .recovery import UnknownWrite
 
 TERMINATIONS = (
     "user_stop",
@@ -53,11 +55,19 @@ class EpisodeResult:
     state_before: dict[str, Any]
     state_after: dict[str, Any]
     dispatch_log: list[dict[str, Any]] = field(default_factory=list)
+    unknown_writes: list[UnknownWrite] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
     @property
     def finished_cleanly(self) -> bool:
         return self.termination == "user_stop"
+
+    @property
+    def final_reply(self) -> str:
+        for message in reversed(self.history):
+            if message.role == "assistant" and message.content:
+                return message.content
+        return ""
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -67,6 +77,7 @@ class EpisodeResult:
             "writes": self.writes,
             "events": len(self.history),
             "notes": list(self.notes),
+            "unknown_writes": [record.to_dict() for record in self.unknown_writes],
             "state_before": self.state_before,
             "state_after": self.state_after,
         }
@@ -91,61 +102,23 @@ def run_episode(
     limits: EpisodeLimits | None = None,
     policy: str | None = None,
     on_event: Callable[[Message], None] | None = None,
+    injector: FaultInjector | None = None,
+    dispatcher: ToolDispatcher | None = None,
 ) -> EpisodeResult:
     """Run one episode to a recorded termination reason."""
     limits = limits or EpisodeLimits()
     policy_text = policy if policy is not None else _default_policy(env)
     tools: list[ToolSpec] = env.tool_specs()
-    tools_by_name = {spec.name: spec for spec in tools}
+    dispatcher = dispatcher or ToolDispatcher(env, tools, injector=injector)
 
     if not user_turns:
         raise ValueError("an episode needs at least one user turn")
 
     state_before = env.snapshot()
     history: list[Message] = []
-    dispatch_log: list[dict[str, Any]] = []
-    cache: dict[str, ToolResult] = {}
     notes: list[str] = []
     turns = 0
     tool_calls_made = 0
-
-    def dispatch(call: ToolCall) -> ToolResult:
-        if call.id in cache:
-            cached = replace(cache[call.id], cached=True)
-            dispatch_log.append(
-                {"call_id": call.id, "tool": call.name, "outcome": "cached_replay"}
-            )
-            return cached
-        spec = tools_by_name.get(call.name)
-        if spec is None:
-            result = ToolResult(
-                call_id=call.id,
-                name=call.name,
-                ok=False,
-                error="unknown_tool",
-                payload={"message": f"no tool named {call.name!r}"},
-            )
-        else:
-            problems = validate_arguments(spec.parameters, call.arguments)
-            if problems:
-                result = ToolResult(
-                    call_id=call.id,
-                    name=call.name,
-                    ok=False,
-                    error="invalid_arguments",
-                    payload={"message": "arguments rejected", "problems": problems},
-                )
-            else:
-                result = env.call(call)
-        cache[call.id] = result
-        dispatch_log.append(
-            {
-                "call_id": call.id,
-                "tool": call.name,
-                "outcome": "executed" if result.ok else f"refused:{result.error}",
-            }
-        )
-        return result
 
     first = user_turns[0]
     _emit(history, Message(role="user", content=first.text), on_event)
@@ -184,7 +157,7 @@ def run_episode(
                     )
                     hit_tool_cap = True
                     break
-                result = dispatch(call)
+                result = dispatcher.dispatch(call, event=assistant.event)
                 tool_calls_made += 1
                 _emit(history, tool_message(result), on_event)
             if hit_tool_cap:
@@ -214,7 +187,8 @@ def run_episode(
         history=history,
         state_before=state_before,
         state_after=state_after,
-        dispatch_log=dispatch_log,
+        dispatch_log=list(dispatcher.log),
+        unknown_writes=list(dispatcher.unknown),
         notes=notes,
     )
 

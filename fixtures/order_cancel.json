@@ -86,5 +86,15 @@
       "type": "reply",
       "content": "ord-B has been cancelled. ord-A is still pending and was not touched."
     }
-  ]
+  ],
+  "expect": {
+    "statuses": {
+      "ord-A": "pending",
+      "ord-B": "cancelled"
+    },
+    "writes": {
+      "ord-A": 0,
+      "ord-B": 1
+    }
+  }
 }

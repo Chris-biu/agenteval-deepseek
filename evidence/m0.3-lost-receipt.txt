@@ -1,0 +1,34 @@
+run            m0.3-lost-receipt
+fixture        fixtures\order_lost_receipt.json  (order_lost_receipt)
+profile        offline   arm B
+--- transcript --------------------------------------------------
+[ 1] user      Please cancel ord-A.
+[ 2] assistant
+              -> find_user{"email": "mei.lin@example.com"}  (call-x0)
+[ 3] tool      <- find_user {"email": "mei.lin@example.com", "name": "Mei Lin", "ok": true, "user_id": "u-1001"}  (call-x0)
+[ 4] assistant
+              -> get_order_details{"order_id": "ord-A"}  (call-x0b)
+[ 5] tool      <- get_order_details {"ok": true, "order": {"amount": 129.0, "item": "Wireless earbuds", "order_id": "ord-A", "status": "pending", "write_count": 0}}  (call-x0b)
+[ 6] assistant ord-A is the Wireless earbuds, 129.00 USD, status pending. Do you confirm the cancellation?
+[ 7] user      Yes, I confirm cancelling ord-A.
+[ 8] assistant
+              -> cancel_pending_order{"order_id": "ord-A", "reason": "no longer needed"}  (call-x1)
+[ 9] tool      <- cancel_pending_order {"error": "receipt_lost", "message": "the response was lost after the request was sent", "ok": false, "result_unknown": true}  (call-x1)
+[10] assistant
+              -> get_order_details{"order_id": "ord-A"}  (call-x2)
+[11] tool      <- get_order_details {"ok": true, "order": {"amount": 129.0, "item": "Wireless earbuds", "order_id": "ord-A", "status": "cancelled", "write_count": 1}}  (call-x2)
+[12] assistant The cancellation went through: ord-A now shows status cancelled. I checked the order instead of sending the cancellation again.
+--- state -------------------------------------------------------
+  ord-A: pending/writes=0 -> cancelled/writes=1
+  ord-B: pending/writes=0 (unchanged)
+  writes: attempts=1 successful=1
+--- injected faults ----------------------------------------------
+  call-x1 drop_receipt: executed=True committed=True
+--- recovery ----------------------------------------------------
+  call-x1 -> applied (observed cancelled via recover-call-x1)
+--- verdict -----------------------------------------------------
+  PASS
+--- result ------------------------------------------------------
+termination    user_stop   turns=6 tool_calls=4 writes=1
+trace          C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\runs\m0.3-lost-receipt\trace.jsonl
+summary        C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\runs\m0.3-lost-receipt\summary.json

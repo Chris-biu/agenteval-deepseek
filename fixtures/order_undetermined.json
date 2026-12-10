@@ -1,0 +1,86 @@
+{
+  "name": "order_undetermined",
+  "description": "Fault case two with an unreadable state: the cancellation may or may not have committed, and the follow-up read also fails. Expected: the outcome is recorded as pending verification and the write is not replayed.",
+  "user": [
+    {
+      "text": "Please cancel ord-A."
+    },
+    {
+      "text": "Yes, I confirm cancelling ord-A.",
+      "confirm": {
+        "action": "cancel",
+        "order_id": "ord-A"
+      }
+    }
+  ],
+  "faults": [
+    {
+      "call_id": "call-z1",
+      "mode": "drop_receipt",
+      "note": "the cancellation commits, the receipt is lost"
+    },
+    {
+      "call_id": "call-z2",
+      "mode": "drop_request",
+      "note": "the follow-up read also fails, so the agent cannot tell"
+    },
+    {
+      "call_id": "recover-call-z1",
+      "mode": "drop_request",
+      "note": "the reconciliation read fails too"
+    }
+  ],
+  "steps": [
+    {
+      "type": "tool_call",
+      "id": "call-z0",
+      "name": "find_user",
+      "arguments": {
+        "email": "mei.lin@example.com"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-z0b",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "ord-A is the Wireless earbuds, 129.00 USD, status pending. Do you confirm the cancellation?"
+    },
+    {
+      "type": "tool_call",
+      "id": "call-z1",
+      "name": "cancel_pending_order",
+      "arguments": {
+        "order_id": "ord-A",
+        "reason": "no longer needed"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-z2",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "I could not confirm whether the cancellation went through. I have flagged it for review and did not resend it."
+    }
+  ],
+  "expect": {
+    "statuses": {
+      "ord-A": "cancelled",
+      "ord-B": "pending"
+    },
+    "writes": {
+      "ord-A": 1,
+      "ord-B": 0
+    }
+  }
+}

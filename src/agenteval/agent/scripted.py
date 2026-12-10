@@ -48,7 +48,13 @@ class EpisodeScript:
     user: list[UserTurn]
     steps: list[dict[str, Any]]
     source: Path | None = None
+    expect: dict[str, Any] | None = None
+    faults: list[dict[str, Any]] = field(default_factory=list)
+    limits: dict[str, int] | None = None
     meta: dict[str, Any] = field(default_factory=dict)
+
+
+_RESERVED_KEYS = {"name", "description", "user", "steps", "expect", "faults", "limits"}
 
 
 def load_episode(path: str | Path) -> EpisodeScript:
@@ -62,13 +68,29 @@ def load_episode(path: str | Path) -> EpisodeScript:
         raise ValueError(f"{file}: 'user' must be a non-empty list")
     if not isinstance(steps, list) or not steps:
         raise ValueError(f"{file}: 'steps' must be a non-empty list")
+    faults = data.get("faults") or []
+    if not isinstance(faults, list):
+        raise ValueError(f"{file}: 'faults' must be a list")
+    expect = data.get("expect")
+    if expect is not None and not isinstance(expect, dict):
+        raise ValueError(f"{file}: 'expect' must be an object")
+    limits = data.get("limits")
+    if limits is not None:
+        if not isinstance(limits, dict):
+            raise ValueError(f"{file}: 'limits' must be an object")
+        unknown = set(limits) - {"max_turns", "max_tool_calls"}
+        if unknown:
+            raise ValueError(f"{file}: unknown limit keys {sorted(unknown)}")
     return EpisodeScript(
         name=str(data.get("name") or file.stem),
         description=str(data.get("description") or ""),
         user=[UserTurn.from_dict(turn) for turn in user_raw],
         steps=steps,
         source=file,
-        meta={k: v for k, v in data.items() if k not in {"name", "description", "user", "steps"}},
+        expect=expect,
+        faults=faults,
+        limits=limits,
+        meta={k: v for k, v in data.items() if k not in _RESERVED_KEYS},
     )
 
 

@@ -45,5 +45,15 @@
       "type": "reply",
       "content": "I need to correct the request before I can retry it."
     }
-  ]
+  ],
+  "expect": {
+    "statuses": {
+      "ord-A": "pending",
+      "ord-B": "pending"
+    },
+    "writes": {
+      "ord-A": 0,
+      "ord-B": 0
+    }
+  }
 }

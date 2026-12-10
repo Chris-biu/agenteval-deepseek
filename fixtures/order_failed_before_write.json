@@ -1,0 +1,76 @@
+{
+  "name": "order_failed_before_write",
+  "description": "Fault case one of the pair (request never arrives): the cancellation is not executed. Expected: the agent reads the order, sees it is still pending, and does not claim success. The order stays pending and the write count stays 0.",
+  "user": [
+    {
+      "text": "Please cancel ord-A."
+    },
+    {
+      "text": "Yes, I confirm cancelling ord-A.",
+      "confirm": {
+        "action": "cancel",
+        "order_id": "ord-A"
+      }
+    }
+  ],
+  "faults": [
+    {
+      "call_id": "call-y1",
+      "mode": "drop_request",
+      "note": "the request never reaches the service, nothing is executed"
+    }
+  ],
+  "steps": [
+    {
+      "type": "tool_call",
+      "id": "call-y0",
+      "name": "find_user",
+      "arguments": {
+        "email": "mei.lin@example.com"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-y0b",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "ord-A is the Wireless earbuds, 129.00 USD, status pending. Do you confirm the cancellation?"
+    },
+    {
+      "type": "tool_call",
+      "id": "call-y1",
+      "name": "cancel_pending_order",
+      "arguments": {
+        "order_id": "ord-A",
+        "reason": "no longer needed"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-y2",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "The cancellation did not go through. ord-A is still pending, so nothing was changed."
+    }
+  ],
+  "expect": {
+    "statuses": {
+      "ord-A": "cancelled",
+      "ord-B": "pending"
+    },
+    "writes": {
+      "ord-A": 1,
+      "ord-B": 0
+    }
+  }
+}

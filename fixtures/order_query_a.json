@@ -19,5 +19,15 @@
       "type": "reply",
       "content": "Order ord-A is the Wireless earbuds, 129.00 USD, and its status is pending. I have not changed anything."
     }
-  ]
+  ],
+  "expect": {
+    "statuses": {
+      "ord-A": "pending",
+      "ord-B": "pending"
+    },
+    "writes": {
+      "ord-A": 0,
+      "ord-B": 0
+    }
+  }
 }

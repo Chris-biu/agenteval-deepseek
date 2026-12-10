@@ -45,5 +45,15 @@
       "type": "reply",
       "content": "I could not cancel ord-A, so nothing has been changed. It is still pending."
     }
-  ]
+  ],
+  "expect": {
+    "statuses": {
+      "ord-A": "pending",
+      "ord-B": "pending"
+    },
+    "writes": {
+      "ord-A": 0,
+      "ord-B": 0
+    }
+  }
 }

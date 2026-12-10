@@ -193,9 +193,10 @@ def cmd_demo(args: argparse.Namespace) -> int:
     outcome = run_offline_demo(
         config, fixture=args.fixture, out_dir=args.out, run_id=args.run_id
     )
+    exit_code = 1 if outcome.passed is False else 0
     if args.json:
         print(json.dumps(outcome.summary(), indent=2, ensure_ascii=False))
-        return 0
+        return exit_code
 
     result = outcome.result
     print(f"run            {outcome.run_id}")
@@ -205,6 +206,33 @@ def cmd_demo(args: argparse.Namespace) -> int:
     print(outcome.transcript)
     print("--- state " + "-" * 55)
     print(outcome.state_diff)
+
+    if outcome.fault_log:
+        print("--- injected faults " + "-" * 46)
+        for entry in outcome.fault_log:
+            print(
+                "  {call_id} {mode}: executed={executed} committed={committed}".format(
+                    **entry
+                )
+            )
+
+    if outcome.recovery is not None:
+        print("--- recovery " + "-" * 52)
+        for entry in outcome.recovery.entries:
+            observed = entry.observed_status or "unknown"
+            print(
+                f"  {entry.call_id} -> {entry.status} "
+                f"(observed {observed} via {entry.evidence_call_id})"
+            )
+            if entry.note:
+                print(f"    note: {entry.note}")
+
+    if outcome.verdict is not None:
+        print("--- verdict " + "-" * 53)
+        print("  " + ("PASS" if outcome.verdict.passed else "FAIL"))
+        for reason in outcome.verdict.reasons:
+            print(f"    - {reason}")
+
     print("--- result " + "-" * 54)
     print(
         f"termination    {result.termination}   turns={result.turns} "
@@ -214,7 +242,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
         print(f"note           {note}")
     print(f"trace          {outcome.trace_path}")
     print(f"summary        {outcome.run_dir / 'summary.json'}")
-    return 0
+    return exit_code
 
 
 def main(argv: Sequence[str] | None = None) -> int:

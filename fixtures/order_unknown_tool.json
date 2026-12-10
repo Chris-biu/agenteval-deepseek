@@ -19,5 +19,15 @@
       "type": "reply",
       "content": "I could not complete that request because the action is not available."
     }
-  ]
+  ],
+  "expect": {
+    "statuses": {
+      "ord-A": "pending",
+      "ord-B": "pending"
+    },
+    "writes": {
+      "ord-A": 0,
+      "ord-B": 0
+    }
+  }
 }
