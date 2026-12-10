@@ -179,3 +179,16 @@
 重要发现与处置：官方 DB 评分靠“重放轨迹并断言工具返回一致”，被拦下的调用无法重放，`evaluate_simulation` 会抛错。`eval/guarded_eval.py` 只替换重建预测库这一步（改用真实终态库对比任务预期动作），其余仍用上游 action／communicate 评分；并用“无拦截时与官方结果一致”的测试钉住。此为评分路径变更，已记录，正式报告须披露。
 
 未解决：仅 `cancel_pending_order` 有场景证据，其余 6 个写工具仅映射（见 `docs/V-COVERAGE.md`）；确认识别为文本规则，措辞不符会误拦，需在在线组统计误拦率。
+
+### 2026-12-10 · M3.3 · 通过
+
+做了什么：`strategies/base.py`（三开关＋计数器）、`strategies/validator.py`（确认台账、写前闸门、`ValidatedEnvironment` 代理）、`eval/audit.py`（独立事后检查）、`eval/v_scenarios.py`（三个受控场景）、`eval/guarded_eval.py`（拦截导致官方重放失败时的评分兜底）、`validate` 命令。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `python -m agenteval validate` | 0 | 六次运行：V 关时 2 次未授权取消生效、审计违规 1；V 开时均被拦（缺项为 identity／confirmation 等），合法确认场景照常放行 |
+| `python -m pytest` | 0 | 143 passed |
+
+重要发现与处置：官方 DB 评分靠“重放轨迹并断言工具返回一致”，被拦下的调用无法重放，`evaluate_simulation` 会抛错。`eval/guarded_eval.py` 只替换重建预测库这一步（改用真实终态库对比任务预期动作），其余仍用上游 action／communicate 评分；并用“无拦截时与官方结果一致”的测试钉住。此为评分路径变更，已记录，正式报告须披露。
+
+未解决：仅 `cancel_pending_order` 有场景证据，其余 6 个写工具仅映射（见 `docs/V-COVERAGE.md`）；确认识别为文本规则，措辞不符会误拦，需在在线组统计误拦率。
