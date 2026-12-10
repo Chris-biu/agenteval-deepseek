@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**M3.1**（R 动态工具路由；V 已完成，按 M2.2 排序接着做 R，再做 C）。M0.1–M0.3、M1.1、M2.1、M2.2、M3.3 通过；M1.2 离线通过、在线受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
+当前任务：**M3.2**（C 状态感知上下文）。M0.1–M0.3、M1.1、M2.1、M2.2、M3.1、M3.3 通过；M1.2 离线通过、在线受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -12,8 +12,8 @@
 | M2.1 | 批量、续跑、离线汇总 | 通过 | `run --limit 5` → `resume`（ran 7 skipped 5）→ 再 `resume`（ran 0 skipped 12）；删 `index.jsonl` 后报告逐字相同；损坏副本被指名。`pytest -q` 110 passed。`evidence/m2.1-batch.md`、`runs/m2.1-dev-oracle/` |
 | M2.1 | 批量、续跑、离线汇总 | 待办 | — |
 | M2.2 | 开发集失败归因 | 通过 | `baseline` 退出 0：11 夹具、4 失败；分布 `environment_exception=2, premature_termination=1, rule_violation=1`；顺序 `V > R > C`。`pytest` 121 passed。`reports/baseline.md`、`evidence/m2.2-attribution.md` |
-| M3.1 | R 路由 | 进行中 | — |
-| M3.2 | C 上下文 | 待办 | — |
+| M3.1 | R 路由 | 通过 | `route` 退出 0：dev 117 步，K=4 召回 0.974、K=6 召回 0.991；候选规模 6.6／7.4，工具定义 token 1441／1597（全量 3085，分词器 cl100k_base）；回退率 0.009。`pytest` 158 passed。`evidence/m3.1-routing.md`、`reports/routing.json` |
+| M3.2 | C 上下文 | 进行中 | — |
 | M3.3 | V 写操作校验 | 通过 | `validate` 退出 0：六次运行中 V 关闭时 2 次未授权写入生效（审计违规 1），V 开启时全部拦下且合法确认放行；`pytest` 143 passed。`evidence/m3.3-v.md`、`docs/V-COVERAGE.md` |
 | M4.1 | 冻结与五组正式评测 | 待办 | — |
 | M4.2 | 干净复现与对照交付 | 待办 | — |
@@ -192,3 +192,18 @@
 重要发现与处置：官方 DB 评分靠“重放轨迹并断言工具返回一致”，被拦下的调用无法重放，`evaluate_simulation` 会抛错。`eval/guarded_eval.py` 只替换重建预测库这一步（改用真实终态库对比任务预期动作），其余仍用上游 action／communicate 评分；并用“无拦截时与官方结果一致”的测试钉住。此为评分路径变更，已记录，正式报告须披露。
 
 未解决：仅 `cancel_pending_order` 有场景证据，其余 6 个写工具仅映射（见 `docs/V-COVERAGE.md`）；确认识别为文本规则，措辞不符会误拦，需在在线组统计误拦率。
+
+### 2026-12-10 · M3.1 · 通过
+
+做了什么：`strategies/routing.py`（工具功能索引、词项＋阶段打分、必需工具补齐、三种回退）、`eval/routing_report.py`（用预期动作做召回探针）、`route` 命令；`Tau2Agent` 接入路由并记录每轮候选集与被隐藏的工具。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `python -m agenteval route` | 0 | K=4 召回 0.974／K=6 召回 0.991；候选 6.6／7.4；token 1441／1597（全量 3085）；回退率 0.009 |
+| `python -m pytest` | 0 | 158 passed |
+
+测量中发现并修复两个真实缺陷：①适配器从未把模型自己的回合加入可见历史（真实模型会看不到自己说过的话）；②上游 `ToolMessage` 不带工具名，导致任何“看历史判断用过什么工具”的策略读到 `None`。修复后重新测量，并据此改写阶段判定与必需工具规则。
+
+结论口径：**成功率无法离线测量**——脚本化重放不受候选集影响，只能测召回与开销。K 是下限不是上限（必需工具会补齐），所以节省约一半而非三分之二。证据 `evidence/m3.1-routing.md`、`reports/routing.json`。
+
+未解决：R 仍会在个别步骤隐藏必要工具（K=6 时仅 task 45 的 `calculate`）；在线组需重测召回后再冻结 K。

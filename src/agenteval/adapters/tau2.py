@@ -75,6 +75,31 @@ def to_project_messages(message: Tau2Message) -> list[Message]:
     raise TypeError(f"unsupported upstream message type: {type(message).__name__}")
 
 
+def backfill_tool_names(history: list[Message]) -> list[Message]:
+    """Give tool messages the name of the call they answer.
+
+    Upstream ``ToolMessage`` has no name field, only the call id, so a strategy
+    that reasons about "which tool was used" would otherwise see ``None`` for
+    every tool result.
+    """
+    names: dict[str, str] = {}
+    fixed: list[Message] = []
+    for message in history:
+        for call in message.tool_calls:
+            names[call.id] = call.name
+        if message.role == "tool" and message.name is None and message.tool_call_id in names:
+            message = Message(
+                role=message.role,
+                content=message.content,
+                tool_call_id=message.tool_call_id,
+                name=names[message.tool_call_id],
+                event=message.event,
+                meta=message.meta,
+            )
+        fixed.append(message)
+    return fixed
+
+
 def to_tau2_assistant(turn: AssistantTurn) -> AssistantMessage:
     calls = (
         [
@@ -105,6 +130,7 @@ class Tau2Agent(BaseAgent[list[Message]]):
         domain_policy: str,
         name: str = "agenteval",
         on_assistant: Any = None,
+        router: Any = None,
     ) -> None:
         self.model = model
         self.specs = specs_from_tools(tools)
@@ -113,6 +139,8 @@ class Tau2Agent(BaseAgent[list[Message]]):
         self.steps = 0
         self.seen_inputs: list[dict[str, Any]] = []
         self._on_assistant = on_assistant
+        self.router = router
+        self.route_log: list[dict[str, Any]] = []
 
     def get_init_state(
         self, message_history: Sequence[Tau2Message] | None = None
@@ -128,6 +156,7 @@ class Tau2Agent(BaseAgent[list[Message]]):
         history = list(state)
         if message is not None:  # the orchestrator opens the conversation with None
             history.extend(to_project_messages(message))
+        history = backfill_tool_names(history)
         self.seen_inputs.append(
             {
                 "step": self.steps,
@@ -139,8 +168,23 @@ class Tau2Agent(BaseAgent[list[Message]]):
                 ),
             }
         )
-        turn = self.model.step(tuple(history), self.domain_policy, self.specs)
+        visible_tools = self.specs
+        if self.router is not None:
+            decision = self.router.select(history, self.specs)
+            visible_tools = [spec for spec in self.specs if spec.name in decision.selected]
+            self.route_log.append({"step": self.steps, **decision.to_dict()})
+        turn = self.model.step(tuple(history), self.domain_policy, visible_tools)
         self.steps += 1
+        if self.router is not None:
+            entry = self.route_log[-1]
+            entry["requested"] = [call.name for call in turn.tool_calls]
+            entry["hidden"] = [
+                call.name for call in turn.tool_calls if call.name not in entry["selected"]
+            ]
+            self.router.note_hidden(entry["hidden"])
+            self.router.note_turn(
+                had_tool_call=bool(turn.tool_calls), progressed=bool(turn.content)
+            )
         if self._on_assistant is not None:
             self._on_assistant(
                 Message(
@@ -150,6 +194,15 @@ class Tau2Agent(BaseAgent[list[Message]]):
                     event=self.steps,
                 )
             )
+        # The agent's own turn is part of what it will be shown next time.
+        history.append(
+            Message(
+                role="assistant",
+                content=turn.content,
+                tool_calls=turn.tool_calls,
+                event=self.steps,
+            )
+        )
         return to_tau2_assistant(turn), history
 
 

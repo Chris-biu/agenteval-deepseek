@@ -1,0 +1,9 @@
+2026-12-10 17:09:12.244 +08:00 | WARNING  | tau2.utils.utils:<module>:14 - No .env file found
+2026-12-10 17:09:12.245 +08:00 | INFO     | tau2.utils.utils:<module>:27 - Using data directory from source: C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\vendor\tau2-bench\data
+dev tasks 12   tokenizer cl100k_base
+K   steps   recall   hidden   fallback  mean sel.  tool tokens  full tokens
+4   117     0.974    3        0.009     6.6        1441         3085
+6   117     0.991    1        0.009     7.4        1597         3085
+  K=4 tasks hiding a needed tool: 31(1/14), 45(1/7), 51(1/8)
+  K=6 tasks hiding a needed tool: 45(1/7)
+written        C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\reports\routing.json

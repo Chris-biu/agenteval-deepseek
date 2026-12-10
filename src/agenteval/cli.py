@@ -130,6 +130,15 @@ def _build_parser() -> argparse.ArgumentParser:
     validate.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
     validate.add_argument("--out", default=None)
     validate.add_argument("--json", action="store_true")
+
+    route = sub.add_parser(
+        "route", help="measure R candidate recall and catalogue size on the dev set"
+    )
+    route.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
+    route.add_argument("--manifest", default="manifests/dev.json")
+    route.add_argument("--ks", default="4,6")
+    route.add_argument("--out", default=None)
+    route.add_argument("--json", action="store_true")
     return parser
 
 
@@ -615,6 +624,53 @@ def cmd_validate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_route(args: argparse.Namespace) -> int:
+    from .eval.routing_report import measure
+    from .manifests import load_manifest
+
+    config = load_config(args.config)
+    manifest_path = Path(args.manifest)
+    if not manifest_path.is_absolute():
+        manifest_path = PROJECT_ROOT / manifest_path
+    task_ids = load_manifest(manifest_path)["task_ids"]
+    ks = [int(item) for item in args.ks.split(",") if item.strip()]
+    results = measure(config, task_ids, ks)
+
+    payload = {"tasks": len(task_ids), "results": [result.to_dict() for result in results]}
+    if args.json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+    else:
+        print(f"dev tasks {len(task_ids)}   tokenizer {results[0].tokenizer if results else '?'}")
+        print(
+            f"{'K':<4}{'steps':<8}{'recall':<9}{'hidden':<9}{'fallback':<10}"
+            f"{'mean sel.':<11}{'tool tokens':<13}{'full tokens'}"
+        )
+        for result in results:
+            print(
+                f"{result.k:<4}{result.steps:<8}{result.recall:<9.3f}"
+                f"{result.hidden_steps:<9}{result.fallback_rate:<10.3f}"
+                f"{result.mean_selected:<11.1f}"
+                f"{result.selected_tool_tokens / result.steps if result.steps else 0:<13.0f}"
+                f"{result.full_tool_tokens}"
+            )
+        for result in results:
+            misses = [
+                f"{row['task_id']}({row['hidden_steps']}/{row['steps']})"
+                for row in result.per_task
+                if row["hidden_steps"]
+            ]
+            if misses:
+                print(f"  K={result.k} tasks hiding a needed tool: {', '.join(misses)}")
+
+    target = Path(args.out) if args.out else PROJECT_ROOT / "reports" / "routing.json"
+    if not target.is_absolute():
+        target = PROJECT_ROOT / target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"written        {target}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -639,6 +695,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_baseline(args)
         if args.command == "validate":
             return cmd_validate(args)
+        if args.command == "route":
+            return cmd_route(args)
     except AgentEvalError as exc:
         print(f"error[{exc.code}]: {exc}", file=sys.stderr)
         return 2

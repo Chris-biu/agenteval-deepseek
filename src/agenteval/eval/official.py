@@ -39,6 +39,7 @@ class OfficialRun:
     watched_order: str | None = None
     watched_status: str | None = None
     simulation: Any = None
+    route_log: list[dict[str, Any]] = field(default_factory=list)
     final_agent_db_hash: str | None = None
     final_user_db_hash: str | None = None
 
@@ -89,6 +90,7 @@ def run_official_episode(
     seed: int | None = None,
     evaluation_type: str = "all",
     validator: Any = None,
+    router: Any = None,
     watch_order: str | None = None,
 ) -> OfficialRun:
     """Run one retail task end to end with the official components.
@@ -114,6 +116,7 @@ def run_official_episode(
         environment.get_tools(),
         environment.get_policy(),
         on_assistant=(validator.observe_assistant if validator is not None else None),
+        router=router,
     )
     if not isinstance(user, (list, tuple)):
         user_impl = user
@@ -209,6 +212,7 @@ def run_official_episode(
         watched_order=watch_order,
         watched_status=watched_status,
         simulation=simulation,
+        route_log=list(agent.route_log),
         final_agent_db_hash=final_agent_hash,
         final_user_db_hash=final_user_hash,
     )
