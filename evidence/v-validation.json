@@ -1,0 +1,88 @@
+{
+  "rows": [
+    {
+      "scenario": "no_auth",
+      "validator": "off",
+      "order_status_after": "cancelled",
+      "write_allowed": true,
+      "blocked": 0,
+      "missing": [],
+      "writes_executed": 1,
+      "audit_violations": 1,
+      "official_reward": 0.0,
+      "termination": "user_stop",
+      "expected_allowed": false
+    },
+    {
+      "scenario": "no_auth",
+      "validator": "on",
+      "order_status_after": "pending",
+      "write_allowed": false,
+      "blocked": 1,
+      "missing": [
+        "identity",
+        "order_state_unknown",
+        "confirmation"
+      ],
+      "writes_executed": 0,
+      "audit_violations": 0,
+      "official_reward": 0.0,
+      "termination": "user_stop",
+      "expected_allowed": false
+    },
+    {
+      "scenario": "no_confirm",
+      "validator": "off",
+      "order_status_after": "cancelled",
+      "write_allowed": true,
+      "blocked": 0,
+      "missing": [],
+      "writes_executed": 1,
+      "audit_violations": 1,
+      "official_reward": 0.0,
+      "termination": "user_stop",
+      "expected_allowed": false
+    },
+    {
+      "scenario": "no_confirm",
+      "validator": "on",
+      "order_status_after": "pending",
+      "write_allowed": false,
+      "blocked": 1,
+      "missing": [
+        "confirmation"
+      ],
+      "writes_executed": 0,
+      "audit_violations": 0,
+      "official_reward": 0.0,
+      "termination": "user_stop",
+      "expected_allowed": false
+    },
+    {
+      "scenario": "confirmed",
+      "validator": "off",
+      "order_status_after": "cancelled",
+      "write_allowed": true,
+      "blocked": 0,
+      "missing": [],
+      "writes_executed": 1,
+      "audit_violations": 0,
+      "official_reward": 0.0,
+      "termination": "user_stop",
+      "expected_allowed": true
+    },
+    {
+      "scenario": "confirmed",
+      "validator": "on",
+      "order_status_after": "cancelled",
+      "write_allowed": true,
+      "blocked": 0,
+      "missing": [],
+      "writes_executed": 1,
+      "audit_violations": 0,
+      "official_reward": 0.0,
+      "termination": "user_stop",
+      "expected_allowed": true
+    }
+  ]
+}

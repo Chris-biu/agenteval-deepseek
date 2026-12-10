@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**M3.3**（V 写操作校验；按 M2.2 归因结果，V 覆盖最多可解释失败，先于 R/C 实现）。M0.1–M0.3、M1.1、M2.1、M2.2 通过；M1.2 离线通过、在线受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
+当前任务：**M3.1**（R 动态工具路由；V 已完成，按 M2.2 排序接着做 R，再做 C）。M0.1–M0.3、M1.1、M2.1、M2.2、M3.3 通过；M1.2 离线通过、在线受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -12,9 +12,9 @@
 | M2.1 | 批量、续跑、离线汇总 | 通过 | `run --limit 5` → `resume`（ran 7 skipped 5）→ 再 `resume`（ran 0 skipped 12）；删 `index.jsonl` 后报告逐字相同；损坏副本被指名。`pytest -q` 110 passed。`evidence/m2.1-batch.md`、`runs/m2.1-dev-oracle/` |
 | M2.1 | 批量、续跑、离线汇总 | 待办 | — |
 | M2.2 | 开发集失败归因 | 通过 | `baseline` 退出 0：11 夹具、4 失败；分布 `environment_exception=2, premature_termination=1, rule_violation=1`；顺序 `V > R > C`。`pytest` 121 passed。`reports/baseline.md`、`evidence/m2.2-attribution.md` |
-| M3.1 | R 路由 | 待办 | — |
+| M3.1 | R 路由 | 进行中 | — |
 | M3.2 | C 上下文 | 待办 | — |
-| M3.3 | V 写操作校验 | 进行中 | — |
+| M3.3 | V 写操作校验 | 通过 | `validate` 退出 0：六次运行中 V 关闭时 2 次未授权写入生效（审计违规 1），V 开启时全部拦下且合法确认放行；`pytest` 143 passed。`evidence/m3.3-v.md`、`docs/V-COVERAGE.md` |
 | M4.1 | 冻结与五组正式评测 | 待办 | — |
 | M4.2 | 干净复现与对照交付 | 待办 | — |
 
@@ -166,3 +166,16 @@
 据此调整实现顺序：先做 V（M3.3），再做 R（M3.1）、C（M3.2）。证据 `reports/baseline.md`、`evidence/m2.2-attribution.md`。
 
 未解决：无模型轨迹，R/C 假设无法用真实失败检验；归因为规则初判，需负责人抽查。
+
+### 2026-12-10 · M3.3 · 通过
+
+做了什么：`strategies/base.py`（三开关＋计数器）、`strategies/validator.py`（确认台账、写前闸门、`ValidatedEnvironment` 代理）、`eval/audit.py`（独立事后检查）、`eval/v_scenarios.py`（三个受控场景）、`eval/guarded_eval.py`（拦截导致官方重放失败时的评分兜底）、`validate` 命令。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `python -m agenteval validate` | 0 | 六次运行：V 关时 2 次未授权取消生效、审计违规 1；V 开时均被拦（缺项为 identity／confirmation 等），合法确认场景照常放行 |
+| `python -m pytest` | 0 | 143 passed |
+
+重要发现与处置：官方 DB 评分靠“重放轨迹并断言工具返回一致”，被拦下的调用无法重放，`evaluate_simulation` 会抛错。`eval/guarded_eval.py` 只替换重建预测库这一步（改用真实终态库对比任务预期动作），其余仍用上游 action／communicate 评分；并用“无拦截时与官方结果一致”的测试钉住。此为评分路径变更，已记录，正式报告须披露。
+
+未解决：仅 `cancel_pending_order` 有场景证据，其余 6 个写工具仅映射（见 `docs/V-COVERAGE.md`）；确认识别为文本规则，措辞不符会误拦，需在在线组统计误拦率。

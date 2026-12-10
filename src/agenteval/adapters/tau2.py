@@ -104,6 +104,7 @@ class Tau2Agent(BaseAgent[list[Message]]):
         tools: Sequence[Any],
         domain_policy: str,
         name: str = "agenteval",
+        on_assistant: Any = None,
     ) -> None:
         self.model = model
         self.specs = specs_from_tools(tools)
@@ -111,6 +112,7 @@ class Tau2Agent(BaseAgent[list[Message]]):
         self.name = name
         self.steps = 0
         self.seen_inputs: list[dict[str, Any]] = []
+        self._on_assistant = on_assistant
 
     def get_init_state(
         self, message_history: Sequence[Tau2Message] | None = None
@@ -139,6 +141,15 @@ class Tau2Agent(BaseAgent[list[Message]]):
         )
         turn = self.model.step(tuple(history), self.domain_policy, self.specs)
         self.steps += 1
+        if self._on_assistant is not None:
+            self._on_assistant(
+                Message(
+                    role="assistant",
+                    content=turn.content,
+                    tool_calls=turn.tool_calls,
+                    event=self.steps,
+                )
+            )
         return to_tau2_assistant(turn), history
 
 
@@ -186,3 +197,44 @@ class ScriptedUser(BaseUser):
             self.cursor += 1
         state.messages.append(reply)
         return reply, state
+
+
+class ObservingUser(BaseUser):
+    """Forwards to another user simulator and reports each user turn.
+
+    Used so a strategy can watch the conversation without the strategy being
+    part of the simulator.
+    """
+
+    def __init__(self, inner: BaseUser, on_user: Any = None) -> None:
+        self._inner = inner
+        self._on_user = on_user
+        self._count = 0
+
+    def get_init_state(self, message_history: Any = None) -> UserState:
+        return self._inner.get_init_state(message_history)
+
+    def set_seed(self, seed: int) -> None:
+        setter = getattr(self._inner, "set_seed", None)
+        if setter is not None:
+            setter(seed)
+
+    @classmethod
+    def is_stop(cls, message: UserMessage) -> bool:
+        if message.is_tool_call():
+            return False
+        return STOP in (message.content or "")
+
+    def generate_next_message(
+        self, message: ValidUserInputMessage, state: UserState
+    ) -> tuple[UserMessage, UserState]:
+        reply, state = self._inner.generate_next_message(message, state)
+        self._count += 1
+        if self._on_user is not None:
+            self._on_user(
+                Message(role="user", content=reply.content, event=self._count)
+            )
+        return reply, state
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)

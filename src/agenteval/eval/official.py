@@ -34,6 +34,13 @@ class OfficialRun:
     seed: int | None = None
     upstream_commit: str = UPSTREAM_COMMIT
     notes: list[str] = field(default_factory=list)
+    v_decisions: list[dict[str, Any]] = field(default_factory=list)
+    v_snapshot: dict[str, Any] | None = None
+    watched_order: str | None = None
+    watched_status: str | None = None
+    simulation: Any = None
+    final_agent_db_hash: str | None = None
+    final_user_db_hash: str | None = None
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -47,6 +54,9 @@ class OfficialRun:
             "seed": self.seed,
             "upstream_commit": self.upstream_commit,
             "notes": list(self.notes),
+            "v_decisions": list(self.v_decisions),
+            "watched_order": self.watched_order,
+            "watched_status": self.watched_status,
         }
 
 
@@ -78,12 +88,15 @@ def run_official_episode(
     max_errors: int = 10,
     seed: int | None = None,
     evaluation_type: str = "all",
+    validator: Any = None,
+    watch_order: str | None = None,
 ) -> OfficialRun:
     """Run one retail task end to end with the official components.
 
     ``user`` is either a list of scripted lines (wrapped in :class:`ScriptedUser`)
     or an upstream user simulator instance, so the same runner serves the
-    plumbing check and the live path.
+    plumbing check and the live path. ``validator`` is an optional V strategy; it
+    is applied at the environment boundary, never inside the agent.
     """
     _quiet_upstream()
     from tau2.data_model.message import ToolMessage as Tau2ToolMessage
@@ -91,15 +104,26 @@ def run_official_episode(
     from tau2.orchestrator.orchestrator import Orchestrator
     from tau2.registry import registry
 
+    from ..adapters.tau2 import ObservingUser
     from ..upstream.probe import get_task
 
     task = get_task(task_id)
     environment = registry.get_env_constructor("retail")()
-    agent = Tau2Agent(model, environment.get_tools(), environment.get_policy())
+    agent = Tau2Agent(
+        model,
+        environment.get_tools(),
+        environment.get_policy(),
+        on_assistant=(validator.observe_assistant if validator is not None else None),
+    )
     if not isinstance(user, (list, tuple)):
         user_impl = user
     else:
         user_impl = ScriptedUser(user, instructions=str(task.user_scenario))
+    if validator is not None:
+        user_impl = ObservingUser(user_impl, on_user=validator.observe_user)
+        from ..strategies.validator import ValidatedEnvironment
+
+        environment = ValidatedEnvironment(environment, validator)
 
     orchestrator = Orchestrator(
         domain="retail",
@@ -113,20 +137,33 @@ def run_official_episode(
         solo_mode=False,
     )
     simulation = orchestrator.run()
+    notes: list[str] = []
+    reward_info = None
+    try:
+        reward_info = evaluate_simulation(
+            simulation=simulation,
+            task=task,
+            evaluation_type=EvaluationType(evaluation_type),
+            solo_mode=False,
+            domain="retail",
+        )
+    except ValueError as exc:
+        if validator is None:
+            raise
+        # The DB check replays the trajectory and cannot re-execute a call that
+        # V refused. Score from the live database instead, keeping the rest.
+        from .guarded_eval import evaluate_with_live_state
 
-    reward_info = evaluate_simulation(
-        simulation=simulation,
-        task=task,
-        evaluation_type=EvaluationType(evaluation_type),
-        solo_mode=False,
-        domain="retail",
-    )
+        notes.append(
+            "official replay could not re-execute a blocked call; the DB check "
+            f"used the live environment instead ({exc.__class__.__name__})"
+        )
+        reward_info = evaluate_with_live_state(simulation, task, environment)
     simulation.reward_info = reward_info
 
     tool_messages = [
         message for message in simulation.messages if isinstance(message, Tau2ToolMessage)
     ]
-    notes: list[str] = []
     if agent.steps != len(agent.seen_inputs):
         notes.append("step count and recorded inputs disagree")
 
@@ -136,6 +173,23 @@ def run_official_episode(
         reward_dump["reward_breakdown"] = {
             str(getattr(key, "value", key)): value for key, value in breakdown.items()
         }
+
+    watched_status = None
+    if watch_order is not None:
+        try:
+            order = environment.use_tool("get_order_details", order_id=watch_order)
+            watched_status = getattr(order, "status", None)
+        except Exception as exc:  # never fail a run because of the observation
+            notes.append(f"could not read back {watch_order}: {type(exc).__name__}")
+
+    try:
+        final_agent_hash = environment.get_db_hash()
+    except Exception:
+        final_agent_hash = None
+    try:
+        final_user_hash = environment.get_user_db_hash()
+    except Exception:
+        final_user_hash = None
 
     termination = simulation.termination_reason
     return OfficialRun(
@@ -150,6 +204,13 @@ def run_official_episode(
         tool_errors=sum(1 for message in tool_messages if message.error),
         seed=seed,
         notes=notes,
+        v_decisions=[decision.to_dict() for decision in getattr(validator, "decisions", [])],
+        v_snapshot=validator.snapshot() if validator is not None else None,
+        watched_order=watch_order,
+        watched_status=watched_status,
+        simulation=simulation,
+        final_agent_db_hash=final_agent_hash,
+        final_user_db_hash=final_user_hash,
     )
 
 

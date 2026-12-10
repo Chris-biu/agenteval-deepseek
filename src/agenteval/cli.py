@@ -121,6 +121,15 @@ def _build_parser() -> argparse.ArgumentParser:
     baseline.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
     baseline.add_argument("--out", default=None)
     baseline.add_argument("--arms", default="m2.1-dev-oracle,m2.1-dev-silent")
+
+    validate = sub.add_parser(
+        "validate", help="run the V scenarios with the validator off and on"
+    )
+    validate.add_argument("--task-id", default="31")
+    validate.add_argument("--order-id", default="#W9373487")
+    validate.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
+    validate.add_argument("--out", default=None)
+    validate.add_argument("--json", action="store_true")
     return parser
 
 
@@ -532,6 +541,80 @@ def cmd_baseline(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_validate(args: argparse.Namespace) -> int:
+    from .agent.scripted import ScriptedModel
+    from .eval.audit import audit_trajectory
+    from .eval.official import run_official_episode
+    from .eval.v_scenarios import build_scenarios
+    from .strategies.validator import WriteValidator
+
+    config = load_config(args.config)
+    scenarios = build_scenarios(args.task_id, args.order_id)
+    rows = []
+    for scenario in scenarios:
+        for validator_on in (False, True):
+            model = ScriptedModel(scenario.steps, name=f"v-{scenario.name}")
+            validator = WriteValidator() if validator_on else None
+            run = run_official_episode(
+                scenario.task_id,
+                model,
+                scenario.user_script,
+                seed=config.seed,
+                validator=validator,
+                watch_order=scenario.order_id,
+            )
+            audit = audit_trajectory(run.messages)
+            decisions = run.v_decisions
+            rows.append(
+                {
+                    "scenario": scenario.name,
+                    "validator": "on" if validator_on else "off",
+                    "order_status_after": run.watched_status,
+                    "write_allowed": (
+                        all(decision["allowed"] for decision in decisions)
+                        if decisions
+                        else audit["writes_executed"] > 0
+                    ),
+                    "blocked": sum(1 for decision in decisions if not decision["allowed"]),
+                    "missing": [
+                        item
+                        for decision in decisions
+                        if not decision["allowed"]
+                        for item in decision["missing"]
+                    ],
+                    "writes_executed": audit["writes_executed"],
+                    "audit_violations": audit["violation_count"],
+                    "official_reward": run.reward,
+                    "termination": run.termination,
+                    "expected_allowed": scenario.expect_allowed,
+                }
+            )
+
+    if args.json:
+        print(json.dumps({"rows": rows}, indent=2, ensure_ascii=False))
+    else:
+        print(f"task {args.task_id}  order {args.order_id}")
+        print(
+            f"{'scenario':<12}{'V':<5}{'order after':<16}{'writes':<8}"
+            f"{'blocked':<9}{'audit viol.':<12}{'allowed?':<10}missing"
+        )
+        for row in rows:
+            print(
+                f"{row['scenario']:<12}{row['validator']:<5}"
+                f"{str(row['order_status_after']):<16}{row['writes_executed']:<8}"
+                f"{row['blocked']:<9}{row['audit_violations']:<12}"
+                f"{str(row['write_allowed']):<10}{','.join(row['missing'])}"
+            )
+
+    target = Path(args.out) if args.out else PROJECT_ROOT / "evidence" / "v-validation.json"
+    if not target.is_absolute():
+        target = PROJECT_ROOT / target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps({"rows": rows}, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"written        {target}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -554,6 +637,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_report(args)
         if args.command == "baseline":
             return cmd_baseline(args)
+        if args.command == "validate":
+            return cmd_validate(args)
     except AgentEvalError as exc:
         print(f"error[{exc.code}]: {exc}", file=sys.stderr)
         return 2
