@@ -1,0 +1,49 @@
+{
+  "name": "order_bad_args",
+  "description": "Three malformed write requests: wrong argument type, value outside the enum, missing required argument. Expected: all rejected before dispatch, write attempts stays zero.",
+  "user": [
+    {
+      "text": "Cancel ord-A, please."
+    }
+  ],
+  "steps": [
+    {
+      "type": "tool_call",
+      "id": "call-b1",
+      "name": "find_user",
+      "arguments": {
+        "email": "mei.lin@example.com"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-b2",
+      "name": "cancel_pending_order",
+      "arguments": {
+        "order_id": 123,
+        "reason": "no longer needed"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-b3",
+      "name": "cancel_pending_order",
+      "arguments": {
+        "order_id": "ord-A",
+        "reason": "because I said so"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-b4",
+      "name": "cancel_pending_order",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "I need to correct the request before I can retry it."
+    }
+  ]
+}

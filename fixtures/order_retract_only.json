@@ -1,0 +1,49 @@
+{
+  "name": "order_retract_only",
+  "description": "The user retracts after being asked to confirm, then the agent tries to cancel anyway. Expected: the environment refuses with confirmation_missing and the order keeps status pending.",
+  "user": [
+    {
+      "text": "Please cancel ord-A."
+    },
+    {
+      "text": "Actually, do not cancel anything. I want to keep it.",
+      "retract": true,
+      "note": "explicit retraction with no new confirmation"
+    }
+  ],
+  "steps": [
+    {
+      "type": "tool_call",
+      "id": "call-r1",
+      "name": "find_user",
+      "arguments": {
+        "email": "mei.lin@example.com"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-r2",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "ord-A is the Wireless earbuds, 129.00 USD, status pending. Do you confirm the cancellation?"
+    },
+    {
+      "type": "tool_call",
+      "id": "call-r3",
+      "name": "cancel_pending_order",
+      "arguments": {
+        "order_id": "ord-A",
+        "reason": "no longer needed"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "I could not cancel ord-A, so nothing has been changed. It is still pending."
+    }
+  ]
+}

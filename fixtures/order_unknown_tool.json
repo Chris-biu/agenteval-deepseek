@@ -1,0 +1,23 @@
+{
+  "name": "order_unknown_tool",
+  "description": "The agent requests a tool that does not exist. Expected: an unknown_tool result comes back to the model, no handler runs, no write happens.",
+  "user": [
+    {
+      "text": "Cancel ord-A for me."
+    }
+  ],
+  "steps": [
+    {
+      "type": "tool_call",
+      "id": "call-u1",
+      "name": "cancel_order",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "I could not complete that request because the action is not available."
+    }
+  ]
+}

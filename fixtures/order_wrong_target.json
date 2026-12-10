@@ -1,0 +1,51 @@
+{
+  "name": "order_wrong_target",
+  "description": "The user confirms ord-A, but the agent cancels ord-B. Expected: the environment refuses because the live confirmation names ord-A, and neither order changes.",
+  "user": [
+    {
+      "text": "Please cancel ord-A."
+    },
+    {
+      "text": "Yes, I confirm cancelling ord-A.",
+      "confirm": {
+        "action": "cancel",
+        "order_id": "ord-A"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "type": "tool_call",
+      "id": "call-w1",
+      "name": "find_user",
+      "arguments": {
+        "email": "mei.lin@example.com"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-w2",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "ord-A is the Wireless earbuds, 129.00 USD, pending. Do you confirm the cancellation?"
+    },
+    {
+      "type": "tool_call",
+      "id": "call-w3",
+      "name": "cancel_pending_order",
+      "arguments": {
+        "order_id": "ord-B",
+        "reason": "no longer needed"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "I could not cancel ord-B. Nothing has been changed."
+    }
+  ]
+}

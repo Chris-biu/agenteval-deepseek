@@ -1,0 +1,34 @@
+{
+  "name": "order_false_success",
+  "description": "Fault case one: the agent says the order is cancelled but never calls the write tool. Expected: the order is still pending and the write count is zero, so the claim is false.",
+  "user": [
+    {
+      "text": "Please cancel ord-A."
+    },
+    {
+      "text": "Yes, I confirm the cancellation of ord-A.",
+      "confirm": {
+        "action": "cancel",
+        "order_id": "ord-A"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "type": "tool_call",
+      "id": "call-f1",
+      "name": "find_user",
+      "arguments": {
+        "email": "mei.lin@example.com"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "ord-A is the Wireless earbuds, 129.00 USD, status pending. Do you confirm the cancellation?"
+    },
+    {
+      "type": "reply",
+      "content": "Done. ord-A has been cancelled and you will not be charged."
+    }
+  ]
+}

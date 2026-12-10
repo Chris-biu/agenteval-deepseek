@@ -1,0 +1,23 @@
+{
+  "name": "order_query_a",
+  "description": "Read-only path: one user question, one tool request, one tool result with the same call id, one public reply. Expected: zero writes.",
+  "user": [
+    {
+      "text": "Hi, can you check the status of order ord-A for me?"
+    }
+  ],
+  "steps": [
+    {
+      "type": "tool_call",
+      "id": "call-q1",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "Order ord-A is the Wireless earbuds, 129.00 USD, and its status is pending. I have not changed anything."
+    }
+  ]
+}

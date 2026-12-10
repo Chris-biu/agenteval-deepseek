@@ -1,0 +1,37 @@
+run            m0.2-demo
+fixture        fixtures\order_cancel.json  (order_cancel)
+profile        offline   arm B
+--- transcript --------------------------------------------------
+[ 1] user      I want to cancel the order I bought by mistake.
+[ 2] assistant I can help with that. Which email is on the account?
+[ 3] user      The account email is mei.lin@example.com.
+[ 4] assistant
+              -> find_user{"email": "mei.lin@example.com"}  (call-c1)
+[ 5] tool      <- find_user {"email": "mei.lin@example.com", "name": "Mei Lin", "ok": true, "user_id": "u-1001"}  (call-c1)
+[ 6] assistant
+              -> list_orders{}  (call-c2)
+[ 7] tool      <- list_orders {"ok": true, "orders": [{"amount": 129.0, "item": "Wireless earbuds", "order_id": "ord-A", "status": "pending", "write_count": 0}, {"amount": 89.0, "item": "Me…  (call-c2)
+[ 8] assistant Thanks Mei. I can see two pending orders: ord-A (Wireless earbuds, 129.00 USD) and ord-B (Mechanical keyboard, 89.00 USD). Which one should I cancel?
+[ 9] user      It is the earbuds one, ord-A.
+[10] assistant
+              -> get_order_details{"order_id": "ord-A"}  (call-c3)
+[11] tool      <- get_order_details {"ok": true, "order": {"amount": 129.0, "item": "Wireless earbuds", "order_id": "ord-A", "status": "pending", "write_count": 0}}  (call-c3)
+[12] assistant ord-A is the Wireless earbuds, 129.00 USD, status pending. Do you confirm that I cancel ord-A?
+[13] user      Actually no, cancel ord-B instead.
+[14] assistant
+              -> get_order_details{"order_id": "ord-B"}  (call-c4)
+[15] tool      <- get_order_details {"ok": true, "order": {"amount": 89.0, "item": "Mechanical keyboard", "order_id": "ord-B", "status": "pending", "write_count": 0}}  (call-c4)
+[16] assistant Understood, switching to ord-B: Mechanical keyboard, 89.00 USD, status pending. Do you confirm that I cancel ord-B?
+[17] user      Yes, cancel ord-B. I ordered it by mistake.
+[18] assistant
+              -> cancel_pending_order{"order_id": "ord-B", "reason": "ordered by mistake"}  (call-c5)
+[19] tool      <- cancel_pending_order {"confirmation_event": 17, "ok": true, "order_id": "ord-B", "status": "cancelled"}  (call-c5)
+[20] assistant ord-B has been cancelled. ord-A is still pending and was not touched.
+--- state -------------------------------------------------------
+  ord-A: pending/writes=0 (unchanged)
+  ord-B: pending/writes=0 -> cancelled/writes=1
+  writes: attempts=1 successful=1
+--- result ------------------------------------------------------
+termination    user_stop   turns=10 tool_calls=5 writes=1
+trace          C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\runs\m0.2-demo\trace.jsonl
+summary        C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\runs\m0.2-demo\summary.json

@@ -14,6 +14,7 @@ from typing import Any, Sequence
 
 from . import __version__
 from .config import DEFAULT_CONFIG_PATH, Config, load_config
+from .demo import run_offline_demo
 from .errors import AgentEvalError, ConfigError
 from .version import (
     PROJECT_ROOT,
@@ -41,6 +42,29 @@ def _build_parser() -> argparse.ArgumentParser:
         help="config file to validate (default: configs/offline.json)",
     )
     doctor.add_argument("--json", action="store_true", help="machine-readable output")
+
+    demo = sub.add_parser(
+        "demo",
+        help="replay a scripted episode offline and write a trace",
+    )
+    demo.add_argument(
+        "--offline",
+        action="store_true",
+        help="use the scripted model double (the only supported mode at M0.2)",
+    )
+    demo.add_argument(
+        "--config",
+        default=str(DEFAULT_CONFIG_PATH),
+        help="config file; must be profile=offline (default: configs/offline.json)",
+    )
+    demo.add_argument(
+        "--fixture",
+        default=None,
+        help="episode fixture (default: offline.script from the config)",
+    )
+    demo.add_argument("--out", default=None, help="output directory (default: runs/<run-id>)")
+    demo.add_argument("--run-id", default=None, help="override the generated run id")
+    demo.add_argument("--json", action="store_true", help="machine-readable summary")
     return parser
 
 
@@ -157,12 +181,50 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return 0 if not errors else 1
 
 
+def cmd_demo(args: argparse.Namespace) -> int:
+    if not args.offline:
+        print(
+            "demo currently supports --offline only; live episodes arrive with the "
+            "batch runner (M2.1)",
+            file=sys.stderr,
+        )
+        return 2
+    config = load_config(args.config)
+    outcome = run_offline_demo(
+        config, fixture=args.fixture, out_dir=args.out, run_id=args.run_id
+    )
+    if args.json:
+        print(json.dumps(outcome.summary(), indent=2, ensure_ascii=False))
+        return 0
+
+    result = outcome.result
+    print(f"run            {outcome.run_id}")
+    print(f"fixture        {outcome.fixture}  ({outcome.fixture_name})")
+    print(f"profile        {config.profile}   arm {config.arm}")
+    print("--- transcript " + "-" * 50)
+    print(outcome.transcript)
+    print("--- state " + "-" * 55)
+    print(outcome.state_diff)
+    print("--- result " + "-" * 54)
+    print(
+        f"termination    {result.termination}   turns={result.turns} "
+        f"tool_calls={result.tool_calls} writes={result.writes}"
+    )
+    for note in result.notes:
+        print(f"note           {note}")
+    print(f"trace          {outcome.trace_path}")
+    print(f"summary        {outcome.run_dir / 'summary.json'}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     try:
         if args.command == "doctor":
             return cmd_doctor(args)
+        if args.command == "demo":
+            return cmd_demo(args)
     except AgentEvalError as exc:
         print(f"error[{exc.code}]: {exc}", file=sys.stderr)
         return 2

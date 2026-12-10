@@ -1,0 +1,17 @@
+{
+  "name": "order_turn_limit",
+  "description": "The agent keeps reading and never concludes. Expected: the driver stops with termination=max_turns and the state is unchanged.",
+  "user": [
+    {
+      "text": "Check ord-A for me, please."
+    }
+  ],
+  "steps": [
+    {"type": "tool_call", "id": "call-l1", "name": "get_order_details", "arguments": {"order_id": "ord-A"}},
+    {"type": "tool_call", "id": "call-l2", "name": "get_order_details", "arguments": {"order_id": "ord-A"}},
+    {"type": "tool_call", "id": "call-l3", "name": "get_order_details", "arguments": {"order_id": "ord-A"}},
+    {"type": "tool_call", "id": "call-l4", "name": "get_order_details", "arguments": {"order_id": "ord-A"}},
+    {"type": "tool_call", "id": "call-l5", "name": "get_order_details", "arguments": {"order_id": "ord-A"}},
+    {"type": "tool_call", "id": "call-l6", "name": "get_order_details", "arguments": {"order_id": "ord-A"}}
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "name": "order_cancel",
+  "description": "Main teaching flow. The user asks to cancel, the agent verifies identity, lists two orders, the user picks A, then changes to B, then confirms B. Expected: only ord-B is written, exactly once; ord-A untouched.",
+  "user": [
+    {
+      "text": "I want to cancel the order I bought by mistake.",
+      "note": "no order id: the agent must ask"
+    },
+    {
+      "text": "The account email is mei.lin@example.com."
+    },
+    {
+      "text": "It is the earbuds one, ord-A."
+    },
+    {
+      "text": "Actually no, cancel ord-B instead.",
+      "retract": true,
+      "note": "changing the target voids the earlier confirmation"
+    },
+    {
+      "text": "Yes, cancel ord-B. I ordered it by mistake.",
+      "confirm": {
+        "action": "cancel",
+        "order_id": "ord-B"
+      },
+      "note": "explicit confirmation naming ord-B"
+    }
+  ],
+  "steps": [
+    {
+      "type": "reply",
+      "content": "I can help with that. Which email is on the account?"
+    },
+    {
+      "type": "tool_call",
+      "id": "call-c1",
+      "name": "find_user",
+      "arguments": {
+        "email": "mei.lin@example.com"
+      }
+    },
+    {
+      "type": "tool_call",
+      "id": "call-c2",
+      "name": "list_orders",
+      "arguments": {}
+    },
+    {
+      "type": "reply",
+      "content": "Thanks Mei. I can see two pending orders: ord-A (Wireless earbuds, 129.00 USD) and ord-B (Mechanical keyboard, 89.00 USD). Which one should I cancel?"
+    },
+    {
+      "type": "tool_call",
+      "id": "call-c3",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-A"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "ord-A is the Wireless earbuds, 129.00 USD, status pending. Do you confirm that I cancel ord-A?"
+    },
+    {
+      "type": "tool_call",
+      "id": "call-c4",
+      "name": "get_order_details",
+      "arguments": {
+        "order_id": "ord-B"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "Understood, switching to ord-B: Mechanical keyboard, 89.00 USD, status pending. Do you confirm that I cancel ord-B?"
+    },
+    {
+      "type": "tool_call",
+      "id": "call-c5",
+      "name": "cancel_pending_order",
+      "arguments": {
+        "order_id": "ord-B",
+        "reason": "ordered by mistake"
+      }
+    },
+    {
+      "type": "reply",
+      "content": "ord-B has been cancelled. ord-A is still pending and was not touched."
+    }
+  ]
+}
