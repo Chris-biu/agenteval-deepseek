@@ -150,3 +150,19 @@
 据此调整实现顺序：先做 V（M3.3），再做 R（M3.1）、C（M3.2）。证据 `reports/baseline.md`、`evidence/m2.2-attribution.md`。
 
 未解决：无模型轨迹，R/C 假设无法用真实失败检验；归因为规则初判，需负责人抽查。
+
+### 2026-12-10 · M2.2 · 通过（离线口径）
+
+做了什么：`eval/attribute.py`（首个可见分歧定位＋原因分类＋模块归属）、`eval/baseline.py`（汇总两组离线臂、11 个夹具的失败语料、三条可证伪假设、按覆盖量排序）、`baseline` 命令。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `run --manifest manifests/dev.json --run-id m2.1-dev-silent --mode silent` | 0 | 12 题完成，0 成功（下限对照） |
+| `python -m agenteval baseline` | 0 | 11 夹具、4 失败；顺序 `V > R > C` |
+| `python -m pytest` | 0 | 121 passed |
+
+归因结果：`order_false_success` → `rule_violation`（V，事件 6，虚假完成声明）；两个传输故障 → `environment_exception`（不计入模块覆盖）；`order_turn_limit` → `premature_termination`（不计入模块）。R 与 C 无观察证据，标为“待检验”。
+
+据此调整实现顺序：先做 V（M3.3），再做 R（M3.1）、C（M3.2）。证据 `reports/baseline.md`、`evidence/m2.2-attribution.md`。
+
+未解决：无模型轨迹，R/C 假设无法用真实失败检验；归因为规则初判，需负责人抽查。
