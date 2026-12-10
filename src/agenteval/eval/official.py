@@ -1,0 +1,195 @@
+"""Run one task through the official orchestrator and grader.
+
+This is the live path minus the model. It builds the real environment, the real
+orchestrator and the real evaluator, and lets an injected decision model drive
+it. With a scripted model it is a plumbing check; with a real model it is the
+M1.2 smoke run.
+
+Nothing here decides success. The reward comes from
+``tau2.evaluator.evaluator.evaluate_simulation``, and the termination reason from
+the orchestrator, exactly as upstream produces them.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Sequence
+
+from ..adapters.tau2 import ScriptedUser, Tau2Agent
+from ..agent.base import DecisionModel
+from ..version import UPSTREAM_COMMIT
+
+
+@dataclass
+class OfficialRun:
+    task_id: str
+    reward: float
+    reward_info: dict[str, Any]
+    termination: str
+    steps: int
+    messages: list[dict[str, Any]]
+    visible_inputs: list[dict[str, Any]]
+    tool_calls: int
+    tool_errors: int
+    seed: int | None = None
+    upstream_commit: str = UPSTREAM_COMMIT
+    notes: list[str] = field(default_factory=list)
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "task_id": self.task_id,
+            "reward": self.reward,
+            "reward_info": self.reward_info,
+            "termination": self.termination,
+            "steps": self.steps,
+            "tool_calls": self.tool_calls,
+            "tool_errors": self.tool_errors,
+            "seed": self.seed,
+            "upstream_commit": self.upstream_commit,
+            "notes": list(self.notes),
+        }
+
+
+def _quiet_upstream() -> None:
+    """Silence tau2's debug logging unless explicitly asked for it.
+
+    Upstream logs every tool response at DEBUG, which drowns a run report.
+    Set AGENTEVAL_TAU2_DEBUG=1 to keep it. litellm's remote price-map fetch is
+    disabled too: an offline run must not need the network.
+    """
+    import os
+
+    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
+    if os.environ.get("AGENTEVAL_TAU2_DEBUG") == "1":
+        return
+    try:
+        from loguru import logger
+
+        logger.remove()
+    except Exception:  # loguru is a hard dependency of tau2, but never fail on logging
+        pass
+
+
+def run_official_episode(
+    task_id: str,
+    model: DecisionModel,
+    user: Sequence[str] | Any,
+    max_steps: int = 100,
+    max_errors: int = 10,
+    seed: int | None = None,
+    evaluation_type: str = "all",
+) -> OfficialRun:
+    """Run one retail task end to end with the official components.
+
+    ``user`` is either a list of scripted lines (wrapped in :class:`ScriptedUser`)
+    or an upstream user simulator instance, so the same runner serves the
+    plumbing check and the live path.
+    """
+    _quiet_upstream()
+    from tau2.data_model.message import ToolMessage as Tau2ToolMessage
+    from tau2.evaluator.evaluator import EvaluationType, evaluate_simulation
+    from tau2.orchestrator.orchestrator import Orchestrator
+    from tau2.registry import registry
+
+    from ..upstream.probe import get_task
+
+    task = get_task(task_id)
+    environment = registry.get_env_constructor("retail")()
+    agent = Tau2Agent(model, environment.get_tools(), environment.get_policy())
+    if not isinstance(user, (list, tuple)):
+        user_impl = user
+    else:
+        user_impl = ScriptedUser(user, instructions=str(task.user_scenario))
+
+    orchestrator = Orchestrator(
+        domain="retail",
+        agent=agent,
+        user=user_impl,
+        environment=environment,
+        task=task,
+        max_steps=max_steps,
+        max_errors=max_errors,
+        seed=seed,
+        solo_mode=False,
+    )
+    simulation = orchestrator.run()
+
+    reward_info = evaluate_simulation(
+        simulation=simulation,
+        task=task,
+        evaluation_type=EvaluationType(evaluation_type),
+        solo_mode=False,
+        domain="retail",
+    )
+    simulation.reward_info = reward_info
+
+    tool_messages = [
+        message for message in simulation.messages if isinstance(message, Tau2ToolMessage)
+    ]
+    notes: list[str] = []
+    if agent.steps != len(agent.seen_inputs):
+        notes.append("step count and recorded inputs disagree")
+
+    reward_dump = reward_info.model_dump()
+    breakdown = reward_dump.get("reward_breakdown")
+    if isinstance(breakdown, dict):  # enum keys -> plain strings
+        reward_dump["reward_breakdown"] = {
+            str(getattr(key, "value", key)): value for key, value in breakdown.items()
+        }
+
+    termination = simulation.termination_reason
+    return OfficialRun(
+        task_id=task_id,
+        reward=float(reward_info.reward),
+        reward_info=reward_dump,
+        termination=str(getattr(termination, "value", termination)),
+        steps=len(simulation.messages),
+        messages=[_message_dict(message) for message in simulation.messages],
+        visible_inputs=agent.seen_inputs,
+        tool_calls=len(tool_messages),
+        tool_errors=sum(1 for message in tool_messages if message.error),
+        seed=seed,
+        notes=notes,
+    )
+
+
+def _message_dict(message: Any) -> dict[str, Any]:
+    if hasattr(message, "model_dump"):
+        data = message.model_dump()
+        data.pop("raw_data", None)
+        return data
+    return {"repr": repr(message)}
+
+
+def leak_check(run: OfficialRun, task_id: str) -> list[str]:
+    """Check that the agent's visible input contains no grading information.
+
+    The three things that must never reach the agent are: the expected actions
+    (the answer), the user simulator's private instructions (the goal), and any
+    grader output. This inspects the exact text handed to the model on each step.
+    """
+    from ..upstream.probe import get_task
+
+    task = get_task(task_id)
+    problems: list[str] = []
+    criteria = task.evaluation_criteria
+    forbidden: list[str] = ["evaluation_criteria", "reward_basis", "expected_state"]
+
+    if criteria is not None and criteria.actions:
+        for action in criteria.actions:
+            forbidden.append(action.name)
+    instructions = getattr(task.user_scenario, "instructions", None)
+    if instructions is not None:
+        text = str(instructions)
+        # a distinctive slice of the private brief, not the whole thing
+        snippet = text.strip().splitlines()[0][:40] if text.strip() else ""
+        if len(snippet) >= 12:
+            forbidden.append(snippet)
+
+    visible = "\n".join(entry["text"] for entry in run.visible_inputs)
+    for needle in forbidden:
+        if needle and needle in visible:
+            problems.append(f"visible input contains {needle!r}")
+    if "reward" in visible.lower():
+        problems.append("visible input mentions reward")
+    return problems

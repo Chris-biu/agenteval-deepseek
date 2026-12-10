@@ -1,0 +1,49 @@
+{
+  "run_id": "m1.2-silent",
+  "mode": "silent",
+  "online_verified": false,
+  "profile": "offline",
+  "arm": "B",
+  "seed": 42,
+  "agenteval_version": "0.1.0",
+  "source_hash": "75861e77b3f635fe1845854032317f1788f7e542b147b8679b4b4450512a7af0",
+  "created_utc": "2026-12-10T08:16:26+00:00",
+  "tasks": [
+    {
+      "task_id": "28",
+      "reward": 0.0,
+      "termination": "TerminationReason.USER_STOP",
+      "tool_calls": 0,
+      "tool_errors": 0,
+      "leak_problems": [],
+      "reward_breakdown": {
+        "DB": 0.0,
+        "COMMUNICATE": 0.0
+      }
+    },
+    {
+      "task_id": "31",
+      "reward": 0.0,
+      "termination": "TerminationReason.USER_STOP",
+      "tool_calls": 0,
+      "tool_errors": 0,
+      "leak_problems": [],
+      "reward_breakdown": {
+        "DB": 0.0,
+        "COMMUNICATE": 0.0
+      }
+    },
+    {
+      "task_id": "51",
+      "reward": 0.0,
+      "termination": "TerminationReason.USER_STOP",
+      "tool_calls": 0,
+      "tool_errors": 0,
+      "leak_problems": [],
+      "reward_breakdown": {
+        "DB": 0.0,
+        "COMMUNICATE": 1.0
+      }
+    }
+  ]
+}

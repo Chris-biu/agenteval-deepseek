@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**M1.2**（对接多轮环境与真实模型；在线部分受阻，先做可离线验证的对接层）。M0.1–M0.3、M1.1 已通过并留证。每次先读同目录的 `AGENTS.md`，结束前更新本页。
+当前任务：**M2.1**（批量入口、断点恢复与离线汇总）。M0.1–M0.3、M1.1 通过；M1.2 离线部分通过、在线部分受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -8,7 +8,8 @@
 | M0.2 | 离线多轮工具调用 | 通过 | `demo --offline --run-id m0.2-demo` 退出 0，`user_stop turns=10 tool_calls=5 writes=1`；`pytest -q` 51 passed。`evidence/m0.2-offline-loop.md`、`runs/m0.2-demo/` |
 | M0.3 | 假成功与超时恢复 | 通过 | 11 个夹具：7 PASS／4 FAIL，失败原因分别为 `claimed_success_without_write`、`status_mismatch`、`write_result_pending_verification`、`termination:max_turns`；`pytest -q` 63 passed。`evidence/m0.3-faults-recovery.md`、`runs/m0.3-*` |
 | M1.1 | 固定上游与清单 | 通过 | `probe --task-id 28` 退出 0：五个入口全部解析、15 个工具、政策 6699 字符、重置两次同摘要、写入后重置复原；`manifests verify` 退出 0；`pytest -q` 88 passed。`evidence/upstream.md`、`manifests/*.json` |
-| M1.2 | 三条真实冒烟 | 进行中 | — |
+| M1.2 | 三条真实冒烟 | 部分完成 | 离线：`smoke --mode oracle` 退出 0，三题官方 reward 均 1.00、0 工具错误、泄漏检查 clean；`smoke --mode silent` 三题均 0.00（对照）。在线：`smoke --mode live` 退出 2，`smoke_blocked`，缺模型 ID／密钥／额度。`evidence/m1.2-adapter-smoke.md`、`runs/m1.2-*` |
+| M2.1 | 批量、续跑、离线汇总 | 进行中 | — |
 | M2.1 | 批量、续跑、离线汇总 | 待办 | — |
 | M2.2 | 开发集失败归因 | 待办 | — |
 | M3.1 | R 路由 | 待办 | — |
@@ -96,6 +97,21 @@
 清单 SHA-256：dev `ed8a1419…`、smoke `b0bee2b0…`、heldout `bd45a305…`（完整值见 `evidence/upstream.md`）。证据 `evidence/upstream.md`、`evidence/m1.1-probe-output.txt`、`evidence/m1.1-manifests-verify.txt`。
 
 口径变更记录（需负责人知晓，不改变范围）：因该版本无官方划分，清单标记为 `project-self-split`，与父规划“若该版本没有对应官方划分则项目自划”的条款一致；正式报告将注明“τ²-bench Retail 自选子集”。
+
+### 2026-12-10 · M1.2 · 部分完成（离线通过，在线受阻）
+
+做了什么：写 `adapters/tau2.py`，把任意单步决策模型包装成上游 `BaseAgent`，把固定脚本包装成 `BaseUser`；写 `eval/official.py` 走真实 `Orchestrator` 与 `evaluate_simulation`；写 `eval/smoke.py` 与 `smoke` 命令；写 `agent/live.py`（litellm 客户端，未执行）。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `smoke --mode oracle --run-id m1.2-oracle` | 0 | 三题官方 reward 1.00、`user_stop`、0 工具错误、leak clean |
+| `smoke --mode silent --run-id m1.2-silent` | 0 | 三题官方 reward 0.00（评分器有区分度） |
+| `smoke --mode live` | 2 | `smoke_blocked`：需 profile=live、模型 ID、密钥、额度 |
+| `python -m pytest -q` | 0 | 96 passed |
+
+关键事实：上游编排器负责执行工具、推进轮次与判定终止；适配器只做形状转换，不重复执行。实测上游**没有**按调用 ID 去重——同一 ID 发两次会执行两次，因此重复写保护必须来自 Agent 或 V。证据 `evidence/m1.2-adapter-smoke.md`、`docs/LIVE-STATUS.md`。
+
+未解决（在线）：模型 ID／版本、密钥、额度、用户模拟器接线、分角色 token 与费用。恢复命令见 `docs/LIVE-STATUS.md`。
 
 ## 会话记录格式
 

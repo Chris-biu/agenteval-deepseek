@@ -1,0 +1,9 @@
+2026-12-10 16:16:21.927 +08:00 | WARNING  | tau2.utils.utils:<module>:14 - No .env file found
+2026-12-10 16:16:21.927 +08:00 | INFO     | tau2.utils.utils:<module>:27 - Using data directory from source: C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\vendor\tau2-bench\data
+run            m1.2-silent
+mode           silent   online_verified=False
+--- tasks -------------------------------------------------------
+  task  28  reward=0.00  term=TerminationReason.USER_STOP  tools=0  errors=0  leak=clean  [RewardType.DB=0.0 RewardType.COMMUNICATE=0.0]
+  task  31  reward=0.00  term=TerminationReason.USER_STOP  tools=0  errors=0  leak=clean  [RewardType.DB=0.0 RewardType.COMMUNICATE=0.0]
+  task  51  reward=0.00  term=TerminationReason.USER_STOP  tools=0  errors=0  leak=clean  [RewardType.DB=0.0 RewardType.COMMUNICATE=1.0]
+summary        C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\runs\m1.2-silent\summary.json

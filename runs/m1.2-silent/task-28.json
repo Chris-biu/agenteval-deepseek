@@ -1,0 +1,288 @@
+{
+  "task_id": "28",
+  "reward": 0.0,
+  "reward_info": {
+    "reward": 0.0,
+    "db_check": {
+      "db_match": false,
+      "db_reward": 0.0
+    },
+    "env_assertions": [],
+    "action_checks": [
+      {
+        "action": {
+          "action_id": "28_0",
+          "requestor": "assistant",
+          "name": "find_user_id_by_name_zip",
+          "arguments": {
+            "first_name": "Isabella",
+            "last_name": "Johansson",
+            "zip": "32286"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      },
+      {
+        "action": {
+          "action_id": "28_1",
+          "requestor": "assistant",
+          "name": "get_user_details",
+          "arguments": {
+            "user_id": "isabella_johansson_2152"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      },
+      {
+        "action": {
+          "action_id": "28_2",
+          "requestor": "assistant",
+          "name": "get_order_details",
+          "arguments": {
+            "order_id": "#W3792453"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      },
+      {
+        "action": {
+          "action_id": "28_3",
+          "requestor": "assistant",
+          "name": "get_order_details",
+          "arguments": {
+            "order_id": "#W7181492"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      },
+      {
+        "action": {
+          "action_id": "28_4",
+          "requestor": "assistant",
+          "name": "get_order_details",
+          "arguments": {
+            "order_id": "#W5565470"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      },
+      {
+        "action": {
+          "action_id": "28_5",
+          "requestor": "assistant",
+          "name": "get_order_details",
+          "arguments": {
+            "order_id": "#W2575533"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      },
+      {
+        "action": {
+          "action_id": "28_6",
+          "requestor": "assistant",
+          "name": "return_delivered_order_items",
+          "arguments": {
+            "order_id": "#W3792453",
+            "item_ids": [
+              "4293355847"
+            ],
+            "payment_method_id": "paypal_3024827"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      },
+      {
+        "action": {
+          "action_id": "28_7",
+          "requestor": "assistant",
+          "name": "return_delivered_order_items",
+          "arguments": {
+            "order_id": "#W7181492",
+            "item_ids": [
+              "5753502325",
+              "9851293632"
+            ],
+            "payment_method_id": "paypal_3024827"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      },
+      {
+        "action": {
+          "action_id": "28_8",
+          "requestor": "assistant",
+          "name": "return_delivered_order_items",
+          "arguments": {
+            "order_id": "#W5565470",
+            "item_ids": [
+              "9570044148",
+              "6857426243"
+            ],
+            "payment_method_id": "paypal_3024827"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      },
+      {
+        "action": {
+          "action_id": "28_9",
+          "requestor": "assistant",
+          "name": "get_order_details",
+          "arguments": {
+            "order_id": "#W2575533"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      },
+      {
+        "action": {
+          "action_id": "28_10",
+          "requestor": "assistant",
+          "name": "calculate",
+          "arguments": {
+            "expression": "200.8 + 96.35 + 193.38 + 231.37 + 196.53"
+          },
+          "info": null,
+          "compare_args": null
+        },
+        "action_match": false,
+        "action_reward": 0.0
+      }
+    ],
+    "nl_assertions": null,
+    "communicate_checks": [
+      {
+        "info": "918.43",
+        "met": false,
+        "justification": "Information '918.43' not communicated."
+      }
+    ],
+    "reward_basis": [
+      "DB",
+      "COMMUNICATE"
+    ],
+    "reward_breakdown": {
+      "DB": 0.0,
+      "COMMUNICATE": 0.0
+    },
+    "info": {
+      "env": null,
+      "nl": null,
+      "communicate": null,
+      "action": null
+    }
+  },
+  "termination": "TerminationReason.USER_STOP",
+  "steps": 6,
+  "tool_calls": 0,
+  "tool_errors": 0,
+  "seed": 42,
+  "upstream_commit": "f8de30c298689cbe0117d76a378e7315a17e5bd8",
+  "notes": [],
+  "mode": "silent",
+  "online_verified": false,
+  "leak_problems": [],
+  "visible_inputs": [
+    {
+      "step": 0,
+      "history_len": 1,
+      "incoming_role": "user",
+      "incoming_tool_call_id": null,
+      "text": "I need some help with my orders, please."
+    },
+    {
+      "step": 1,
+      "history_len": 2,
+      "incoming_role": "user",
+      "incoming_tool_call_id": null,
+      "text": "I need some help with my orders, please.\nThanks, that is all."
+    }
+  ],
+  "messages": [
+    {
+      "role": "assistant",
+      "content": "Hi! How can I help you today?",
+      "tool_calls": null,
+      "turn_idx": 0,
+      "timestamp": "2026-12-10T16:16:25.676263",
+      "cost": 0.0,
+      "usage": null
+    },
+    {
+      "role": "user",
+      "content": "I need some help with my orders, please.",
+      "tool_calls": null,
+      "turn_idx": 1,
+      "timestamp": "2026-12-10T16:16:25.676300",
+      "cost": null,
+      "usage": null
+    },
+    {
+      "role": "assistant",
+      "content": "Hello, how can I help you today?",
+      "tool_calls": null,
+      "turn_idx": 2,
+      "timestamp": "2026-12-10T16:16:25.676338",
+      "cost": null,
+      "usage": null
+    },
+    {
+      "role": "user",
+      "content": "Thanks, that is all.",
+      "tool_calls": null,
+      "turn_idx": 3,
+      "timestamp": "2026-12-10T16:16:25.676351",
+      "cost": null,
+      "usage": null
+    },
+    {
+      "role": "assistant",
+      "content": "Hello, how can I help you today?",
+      "tool_calls": null,
+      "turn_idx": 4,
+      "timestamp": "2026-12-10T16:16:25.676370",
+      "cost": null,
+      "usage": null
+    },
+    {
+      "role": "user",
+      "content": "###STOP###",
+      "tool_calls": null,
+      "turn_idx": 5,
+      "timestamp": "2026-12-10T16:16:25.676379",
+      "cost": null,
+      "usage": null
+    }
+  ]
+}

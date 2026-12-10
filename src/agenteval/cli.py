@@ -84,6 +84,16 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     probe.add_argument("--task-id", default=None, help="also reset this task twice")
     probe.add_argument("--json", action="store_true")
+
+    smoke = sub.add_parser(
+        "smoke", help="run tasks through the official orchestrator and grader"
+    )
+    smoke.add_argument("--mode", choices=("oracle", "silent", "live"), default="oracle")
+    smoke.add_argument("--tasks", default=None, help="comma separated ids (default: smoke.json)")
+    smoke.add_argument("--run-id", default=None)
+    smoke.add_argument("--out", default=None)
+    smoke.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
+    smoke.add_argument("--json", action="store_true")
     return parser
 
 
@@ -335,6 +345,39 @@ def cmd_probe(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_smoke(args: argparse.Namespace) -> int:
+    from .eval.smoke import run_smoke
+    from .manifests import read_all
+
+    config = load_config(args.config)
+    if args.tasks:
+        task_ids = [item.strip() for item in args.tasks.split(",") if item.strip()]
+    else:
+        task_ids = read_all(PROJECT_ROOT / "manifests")["smoke"]["task_ids"]
+
+    outcome = run_smoke(
+        config, task_ids, mode=args.mode, run_id=args.run_id, out_dir=args.out
+    )
+    if args.json:
+        print(json.dumps(outcome.summary(), indent=2, ensure_ascii=False))
+        return 0
+
+    print(f"run            {outcome.run_id}")
+    print(f"mode           {outcome.mode}   online_verified={outcome.online_verified}")
+    print("--- tasks " + "-" * 55)
+    for record in outcome.records:
+        breakdown = record["reward_info"].get("reward_breakdown") or {}
+        parts = " ".join(f"{key}={value}" for key, value in breakdown.items())
+        leak = "clean" if not record["leak_problems"] else record["leak_problems"]
+        print(
+            f"  task {record['task_id']:>3}  reward={record['reward']:.2f}  "
+            f"term={record['termination']}  tools={record['tool_calls']}  "
+            f"errors={record['tool_errors']}  leak={leak}  [{parts}]"
+        )
+    print(f"summary        {outcome.run_dir / 'summary.json'}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -347,6 +390,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_manifests(args)
         if args.command == "probe":
             return cmd_probe(args)
+        if args.command == "smoke":
+            return cmd_smoke(args)
     except AgentEvalError as exc:
         print(f"error[{exc.code}]: {exc}", file=sys.stderr)
         return 2

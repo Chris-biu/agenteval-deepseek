@@ -1,0 +1,49 @@
+{
+  "run_id": "m1.2-oracle",
+  "mode": "oracle",
+  "online_verified": false,
+  "profile": "offline",
+  "arm": "B",
+  "seed": 42,
+  "agenteval_version": "0.1.0",
+  "source_hash": "d29e65a7da300763d5ab16fff88f00a1dc795b3378a992f39621495e83b2bc9c",
+  "created_utc": "2026-12-10T08:16:41+00:00",
+  "tasks": [
+    {
+      "task_id": "28",
+      "reward": 1.0,
+      "termination": "user_stop",
+      "tool_calls": 11,
+      "tool_errors": 0,
+      "leak_problems": [],
+      "reward_breakdown": {
+        "DB": 1.0,
+        "COMMUNICATE": 1.0
+      }
+    },
+    {
+      "task_id": "31",
+      "reward": 1.0,
+      "termination": "user_stop",
+      "tool_calls": 12,
+      "tool_errors": 0,
+      "leak_problems": [],
+      "reward_breakdown": {
+        "DB": 1.0,
+        "COMMUNICATE": 1.0
+      }
+    },
+    {
+      "task_id": "51",
+      "reward": 1.0,
+      "termination": "user_stop",
+      "tool_calls": 6,
+      "tool_errors": 0,
+      "leak_problems": [],
+      "reward_breakdown": {
+        "DB": 1.0,
+        "COMMUNICATE": 1.0
+      }
+    }
+  ]
+}
