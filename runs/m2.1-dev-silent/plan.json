@@ -1,0 +1,28 @@
+{
+  "run_id": "m2.1-dev-silent",
+  "arm": "B",
+  "mode": "silent",
+  "task_ids": [
+    "2",
+    "5",
+    "19",
+    "28",
+    "31",
+    "32",
+    "33",
+    "35",
+    "39",
+    "43",
+    "45",
+    "51"
+  ],
+  "trials": 1,
+  "seed": 42,
+  "config_digest": "ea013aa62bd134ff948fd715c5b9bcec623e7b29f2564cd90cc11fe80d06fbb8",
+  "manifest": "manifests\\dev.json",
+  "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
+  "budget_max": null,
+  "currency": "CNY",
+  "created_utc": "2026-12-10T08:47:41+00:00",
+  "planned": 12
+}

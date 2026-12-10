@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**M2.2**（逐题归因，确定实验顺序）。M0.1–M0.3、M1.1、M2.1 通过；M1.2 离线通过、在线受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
+当前任务：**M3.3**（V 写操作校验；按 M2.2 归因结果，V 覆盖最多可解释失败，先于 R/C 实现）。M0.1–M0.3、M1.1、M2.1、M2.2 通过；M1.2 离线通过、在线受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -11,10 +11,10 @@
 | M1.2 | 三条真实冒烟 | 部分完成 | 离线：`smoke --mode oracle` 退出 0，三题官方 reward 均 1.00、0 工具错误、泄漏检查 clean；`smoke --mode silent` 三题均 0.00（对照）。在线：`smoke --mode live` 退出 2，`smoke_blocked`，缺模型 ID／密钥／额度。`evidence/m1.2-adapter-smoke.md`、`runs/m1.2-*` |
 | M2.1 | 批量、续跑、离线汇总 | 通过 | `run --limit 5` → `resume`（ran 7 skipped 5）→ 再 `resume`（ran 0 skipped 12）；删 `index.jsonl` 后报告逐字相同；损坏副本被指名。`pytest -q` 110 passed。`evidence/m2.1-batch.md`、`runs/m2.1-dev-oracle/` |
 | M2.1 | 批量、续跑、离线汇总 | 待办 | — |
-| M2.2 | 开发集失败归因 | 待办 | — |
+| M2.2 | 开发集失败归因 | 通过 | `baseline` 退出 0：11 夹具、4 失败；分布 `environment_exception=2, premature_termination=1, rule_violation=1`；顺序 `V > R > C`。`pytest` 121 passed。`reports/baseline.md`、`evidence/m2.2-attribution.md` |
 | M3.1 | R 路由 | 待办 | — |
 | M3.2 | C 上下文 | 待办 | — |
-| M3.3 | V 写操作校验 | 待办 | — |
+| M3.3 | V 写操作校验 | 进行中 | — |
 | M4.1 | 冻结与五组正式评测 | 待办 | — |
 | M4.2 | 干净复现与对照交付 | 待办 | — |
 
@@ -134,3 +134,19 @@
 注意：这批记录是 `mode=oracle/silent` 的**管线验证**，每条记录都带 `online_verified: false`，不是模型基线结果。证据 `evidence/m2.1-batch.md`、`runs/m2.1-dev-oracle/`、`reports/m2.1-dev-oracle.md`。
 
 未解决：重试（attempt>1）尚未自动实现，失败记为 missing；费用与 token 覆盖率在离线运行中为 0，等在线模型。
+
+### 2026-12-10 · M2.2 · 通过（离线口径）
+
+做了什么：`eval/attribute.py`（首个可见分歧定位＋原因分类＋模块归属）、`eval/baseline.py`（汇总两组离线臂、11 个夹具的失败语料、三条可证伪假设、按覆盖量排序）、`baseline` 命令。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `run --manifest manifests/dev.json --run-id m2.1-dev-silent --mode silent` | 0 | 12 题完成，0 成功（下限对照） |
+| `python -m agenteval baseline` | 0 | 11 夹具、4 失败；顺序 `V > R > C` |
+| `python -m pytest` | 0 | 121 passed |
+
+归因结果：`order_false_success` → `rule_violation`（V，事件 6，虚假完成声明）；两个传输故障 → `environment_exception`（不计入模块覆盖）；`order_turn_limit` → `premature_termination`（不计入模块）。R 与 C 无观察证据，标为“待检验”。
+
+据此调整实现顺序：先做 V（M3.3），再做 R（M3.1）、C（M3.2）。证据 `reports/baseline.md`、`evidence/m2.2-attribution.md`。
+
+未解决：无模型轨迹，R/C 假设无法用真实失败检验；归因为规则初判，需负责人抽查。

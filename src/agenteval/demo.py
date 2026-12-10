@@ -72,6 +72,49 @@ def _run_id(prefix: str = "demo") -> str:
     return f"{prefix}-{stamp}"
 
 
+def execute_script(
+    config: Config, script: EpisodeScript
+) -> tuple[PracticeRetailEnv, EpisodeResult, RecoveryReport | None, Verdict | None, FaultInjector]:
+    """Run one fixture in memory: no files, no trace.
+
+    Shared by the demo (which then writes everything to disk) and by the
+    baseline analysis (which only needs the transcript and the verdict), so both
+    interpret a fixture exactly the same way.
+    """
+    env = PracticeRetailEnv.default()
+    model = ScriptedModel.from_script(script)
+    injector = FaultInjector.from_fixture(script.faults)
+    dispatcher = ToolDispatcher(env, env.tool_specs(), injector=injector)
+
+    limits = EpisodeLimits.from_config(config.limits)
+    if script.limits:
+        limits = EpisodeLimits(
+            max_turns=int(script.limits.get("max_turns", limits.max_turns)),
+            max_tool_calls=int(script.limits.get("max_tool_calls", limits.max_tool_calls)),
+        )
+
+    result = run_episode(
+        env=env,
+        user_turns=script.user,
+        model=model,
+        limits=limits,
+        policy=PRACTICE_POLICY,
+        dispatcher=dispatcher,
+    )
+    recovery = (
+        recover_unknown_writes(env, result.unknown_writes, call=dispatcher.dispatch)
+        if result.unknown_writes
+        else None
+    )
+    expectation = Expectation.from_dict(script.expect)
+    verdict = (
+        grade_episode(result, expectation, recovery=recovery)
+        if expectation is not None
+        else None
+    )
+    return env, result, recovery, verdict, injector
+
+
 def run_offline_demo(
     config: Config,
     fixture: str | Path | None = None,
@@ -90,10 +133,8 @@ def run_offline_demo(
         raise DemoError(f"fixture not found: {fixture_path}")
 
     script: EpisodeScript = load_episode(fixture_path)
-    env = PracticeRetailEnv.default()
-    model = ScriptedModel.from_script(script)
-    injector = FaultInjector.from_fixture(script.faults)
-    dispatcher = ToolDispatcher(env, env.tool_specs(), injector=injector)
+    env, result, recovery, verdict, injector = execute_script(config, script)
+    injector_log = injector.log
 
     run = run_id or _run_id()
     run_dir = Path(out_dir) if out_dir else PROJECT_ROOT / "runs" / run
@@ -104,8 +145,6 @@ def run_offline_demo(
 
     limits = EpisodeLimits.from_config(config.limits)
     if script.limits:
-        # A fixture may tighten the limits so a teaching case can reach them
-        # without a 30-step script.
         limits = EpisodeLimits(
             max_turns=int(script.limits.get("max_turns", limits.max_turns)),
             max_tool_calls=int(script.limits.get("max_tool_calls", limits.max_tool_calls)),
@@ -131,30 +170,12 @@ def run_offline_demo(
     }
 
     with TraceWriter(trace_path, meta) as writer:
-        result = run_episode(
-            env=env,
-            user_turns=script.user,
-            model=model,
-            limits=limits,
-            policy=PRACTICE_POLICY,
-            on_event=writer.event,
-            dispatcher=dispatcher,
-        )
-        recovery = (
-            recover_unknown_writes(env, result.unknown_writes, call=dispatcher.dispatch)
-            if result.unknown_writes
-            else None
-        )
-        expectation = Expectation.from_dict(script.expect)
-        verdict = (
-            grade_episode(result, expectation, recovery=recovery)
-            if expectation is not None
-            else None
-        )
+        for message in result.history:
+            writer.event(message)
         writer.result(
             {
                 **result.summary(),
-                "faults": injector.log,
+                "faults": injector_log,
                 "recovery": recovery.to_dict() if recovery else None,
                 "verdict": verdict.to_dict() if verdict else None,
             }
@@ -174,7 +195,7 @@ def run_offline_demo(
                 "fixture_name": script.name,
                 "dispatch_log": result.dispatch_log,
                 "confirmation_history": env.ledger.history,
-                "faults": injector.log,
+                "faults": injector_log,
                 "recovery": recovery.to_dict() if recovery else None,
                 "verdict": verdict.to_dict() if verdict else None,
             },
@@ -195,7 +216,7 @@ def run_offline_demo(
         state_diff=render_state_diff(result.state_before, result.state_after),
         verdict=verdict,
         recovery=recovery,
-        fault_log=injector.log,
+        fault_log=injector_log,
     )
 
 

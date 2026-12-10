@@ -114,6 +114,13 @@ def _build_parser() -> argparse.ArgumentParser:
     report.add_argument("--run-id", required=True)
     report.add_argument("--out", default=None)
     report.add_argument("--write", default=None, help="also write markdown here")
+
+    baseline = sub.add_parser(
+        "baseline", help="attribute failures and write reports/baseline.md"
+    )
+    baseline.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
+    baseline.add_argument("--out", default=None)
+    baseline.add_argument("--arms", default="m2.1-dev-oracle,m2.1-dev-silent")
     return parser
 
 
@@ -508,6 +515,23 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_baseline(args: argparse.Namespace) -> int:
+    from .eval.baseline import write_baseline
+
+    config = load_config(args.config)
+    arms = [item.strip() for item in (args.arms or "").split(",") if item.strip()]
+    target, data = write_baseline(config, out=args.out)
+    print(f"fixtures       {data['corpus_size']}  failures {data['failures']}")
+    print("distribution   " + ", ".join(f"{k}={v}" for k, v in sorted(data["distribution"].items())))
+    for hypothesis in data["hypotheses"]:
+        print(
+            f"  {hypothesis['module']}  covers={hypothesis['covers']}  status={hypothesis['status']}"
+        )
+    print(f"order          {' > '.join(data['order'])}")
+    print(f"written        {target}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -528,6 +552,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_resume(args)
         if args.command == "report":
             return cmd_report(args)
+        if args.command == "baseline":
+            return cmd_baseline(args)
     except AgentEvalError as exc:
         print(f"error[{exc.code}]: {exc}", file=sys.stderr)
         return 2

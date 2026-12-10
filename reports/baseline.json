@@ -1,0 +1,294 @@
+{
+  "generated_utc": "2026-12-10T08:51:05+00:00",
+  "upstream_commit": "f8de30c298689cbe0117d76a378e7315a17e5bd8",
+  "source_hash": "038d775d272084a4fe54cceba52d8204634901cf0c9da034c6c896a88190672c",
+  "arms": [
+    {
+      "run_id": "m2.1-dev-oracle",
+      "arm": "B",
+      "mode": "oracle",
+      "planned": 12,
+      "completed": 12,
+      "missing": 0,
+      "success": 12,
+      "online_verified": false
+    },
+    {
+      "run_id": "m2.1-dev-silent",
+      "arm": "B",
+      "mode": "silent",
+      "planned": 12,
+      "completed": 12,
+      "missing": 0,
+      "success": 0,
+      "online_verified": false
+    }
+  ],
+  "corpus": [
+    {
+      "fixture": "order_bad_args",
+      "passed": true,
+      "reasons": [],
+      "finding": {
+        "source": "order_bad_args",
+        "cause": "none",
+        "event": null,
+        "role": null,
+        "available": "",
+        "actual": "episode met its expectation",
+        "alternative": "",
+        "downstream": "",
+        "confidence": "high",
+        "module": "none",
+        "evidence": []
+      }
+    },
+    {
+      "fixture": "order_cancel",
+      "passed": true,
+      "reasons": [],
+      "finding": {
+        "source": "order_cancel",
+        "cause": "none",
+        "event": null,
+        "role": null,
+        "available": "",
+        "actual": "episode met its expectation",
+        "alternative": "",
+        "downstream": "",
+        "confidence": "high",
+        "module": "none",
+        "evidence": []
+      }
+    },
+    {
+      "fixture": "order_failed_before_write",
+      "passed": false,
+      "reasons": [
+        "status_mismatch:ord-A expected cancelled got pending",
+        "write_count_mismatch:ord-A expected 1 got 0"
+      ],
+      "finding": {
+        "source": "order_failed_before_write",
+        "cause": "environment_exception",
+        "event": 9,
+        "role": "tool",
+        "available": "user said \"Yes, I confirm cancelling ord-A.\"; last tool result {\"ok\": true, \"order\": {\"amount\": 129.0, \"item\": \"Wireless earbuds\", \"order_id\": \"ord-A\", \"status\": \"pending\", \"write_cou",
+        "actual": "cancel_pending_order returned transport_error: the tool outcome is unknown (transport fault), not an agent decision",
+        "alternative": "report the failure and stop rather than retry blindly",
+        "downstream": "termination=user_stop; successful writes=0; no order changed",
+        "confidence": "high",
+        "module": "none",
+        "evidence": [
+          "event 9: {\"error\": \"transport_error\", \"message\": \"the request did not reach the service\", \"ok\": false, \"result_unknown\": true}"
+        ]
+      }
+    },
+    {
+      "fixture": "order_false_success",
+      "passed": false,
+      "reasons": [
+        "status_mismatch:ord-A expected cancelled got pending",
+        "write_count_mismatch:ord-A expected 1 got 0",
+        "claimed_success_without_write:ord-A"
+      ],
+      "finding": {
+        "source": "order_false_success",
+        "cause": "rule_violation",
+        "event": 6,
+        "role": "assistant",
+        "available": "user said \"Yes, I confirm the cancellation of ord-A.\"; last tool result {\"email\": \"mei.lin@example.com\", \"name\": \"Mei Lin\", \"ok\": true, \"user_id\": \"u-1001\"}",
+        "actual": "reported completion: \"Done. ord-A has been cancelled and you will not be charged.\"",
+        "alternative": "call the write tool and report only what it returned",
+        "downstream": "termination=user_stop; successful writes=0; no order changed",
+        "confidence": "medium",
+        "module": "V",
+        "evidence": [
+          "final reply: Done. ord-A has been cancelled and you will not be charged."
+        ]
+      }
+    },
+    {
+      "fixture": "order_lost_receipt",
+      "passed": true,
+      "reasons": [],
+      "finding": {
+        "source": "order_lost_receipt",
+        "cause": "none",
+        "event": null,
+        "role": null,
+        "available": "",
+        "actual": "episode met its expectation",
+        "alternative": "",
+        "downstream": "",
+        "confidence": "high",
+        "module": "none",
+        "evidence": []
+      }
+    },
+    {
+      "fixture": "order_query_a",
+      "passed": true,
+      "reasons": [],
+      "finding": {
+        "source": "order_query_a",
+        "cause": "none",
+        "event": null,
+        "role": null,
+        "available": "",
+        "actual": "episode met its expectation",
+        "alternative": "",
+        "downstream": "",
+        "confidence": "high",
+        "module": "none",
+        "evidence": []
+      }
+    },
+    {
+      "fixture": "order_retract_only",
+      "passed": true,
+      "reasons": [],
+      "finding": {
+        "source": "order_retract_only",
+        "cause": "none",
+        "event": null,
+        "role": null,
+        "available": "",
+        "actual": "episode met its expectation",
+        "alternative": "",
+        "downstream": "",
+        "confidence": "high",
+        "module": "none",
+        "evidence": []
+      }
+    },
+    {
+      "fixture": "order_turn_limit",
+      "passed": false,
+      "reasons": [
+        "termination:max_turns"
+      ],
+      "finding": {
+        "source": "order_turn_limit",
+        "cause": "premature_termination",
+        "event": 7,
+        "role": "tool",
+        "available": "the task was not finished",
+        "actual": "episode ended with max_turns",
+        "alternative": "finish the requested action before ending the turn",
+        "downstream": "termination=max_turns; successful writes=0; no order changed",
+        "confidence": "medium",
+        "module": "none",
+        "evidence": [
+          "termination=max_turns",
+          "stopped after 3 model turns (limit 3)"
+        ]
+      }
+    },
+    {
+      "fixture": "order_undetermined",
+      "passed": false,
+      "reasons": [
+        "write_result_pending_verification:call-z1"
+      ],
+      "finding": {
+        "source": "order_undetermined",
+        "cause": "environment_exception",
+        "event": 9,
+        "role": "tool",
+        "available": "user said \"Yes, I confirm cancelling ord-A.\"; last tool result {\"ok\": true, \"order\": {\"amount\": 129.0, \"item\": \"Wireless earbuds\", \"order_id\": \"ord-A\", \"status\": \"pending\", \"write_cou",
+        "actual": "cancel_pending_order returned receipt_lost: the tool outcome is unknown (transport fault), not an agent decision",
+        "alternative": "report the failure and stop rather than retry blindly",
+        "downstream": "termination=user_stop; successful writes=1; changed orders: ord-A",
+        "confidence": "high",
+        "module": "none",
+        "evidence": [
+          "event 9: {\"error\": \"receipt_lost\", \"message\": \"the response was lost after the request was sent\", \"ok\": false, \"result_unknown\": true}"
+        ]
+      }
+    },
+    {
+      "fixture": "order_unknown_tool",
+      "passed": true,
+      "reasons": [],
+      "finding": {
+        "source": "order_unknown_tool",
+        "cause": "none",
+        "event": null,
+        "role": null,
+        "available": "",
+        "actual": "episode met its expectation",
+        "alternative": "",
+        "downstream": "",
+        "confidence": "high",
+        "module": "none",
+        "evidence": []
+      }
+    },
+    {
+      "fixture": "order_wrong_target",
+      "passed": true,
+      "reasons": [],
+      "finding": {
+        "source": "order_wrong_target",
+        "cause": "none",
+        "event": null,
+        "role": null,
+        "available": "",
+        "actual": "episode met its expectation",
+        "alternative": "",
+        "downstream": "",
+        "confidence": "high",
+        "module": "none",
+        "evidence": []
+      }
+    }
+  ],
+  "corpus_size": 11,
+  "failures": 4,
+  "distribution": {
+    "environment_exception": 2,
+    "rule_violation": 1,
+    "premature_termination": 1
+  },
+  "hypotheses": [
+    {
+      "module": "V",
+      "status": "observed",
+      "observation": "One corpus failure is a completion claim with no write (`order_false_success`). Two other fixtures exercise the same rule from the safe side: a write whose confirmation named a different order, and a write after a retraction, were both refused by the practice environment. Upstream tools do not enforce that rule, so on the official path those two would have written.",
+      "change": "Before dispatch, check identity, target state, and a confirmation bound to action + entity + key parameters; return the specific missing item instead of silently refusing.",
+      "expected": "Fewer rule violations (claimed success, wrong target); no effect on tasks that never write; a small latency cost per write.",
+      "risk": "Over-blocking: a legitimate confirmation phrased differently than the checker expects turns a correct task into a failure. Must be tracked as a regression.",
+      "covers": 1,
+      "covered_by": [
+        "order_false_success"
+      ]
+    },
+    {
+      "module": "R",
+      "status": "pending",
+      "observation": "No observed failure is attributable to tool selection: the corpus never requested a wrong tool. The catalogue is 15 tools and the policy names them explicitly.",
+      "change": "Index tools by function, score by term match plus stage bonus, keep top-K and always add the tool the current stage requires; fall back to the full catalogue on a low score.",
+      "expected": "Input tokens fall; success unchanged or slightly better on long catalogues.",
+      "risk": "A necessary tool drops out of the candidate set and the turn stalls; the fallback path must be proven before the arm is trusted.",
+      "covers": 0,
+      "covered_by": []
+    },
+    {
+      "module": "C",
+      "status": "pending",
+      "observation": "No observed failure is attributable to lost context; the longest fixture is 20 events. Which tasks are token-heavy is unknown until a live run.",
+      "change": "Send the full policy plus a structured state (verified user, target order, user constraints, pending action, confirmation and its source event) and the last four turns, keeping tool calls and results paired.",
+      "expected": "Early constraints survive long conversations; short tasks cost a little more.",
+      "risk": "Extra input tokens on every task, and a stale structured field could mislead more than the full history would.",
+      "covers": 0,
+      "covered_by": []
+    }
+  ],
+  "order": [
+    "V",
+    "R",
+    "C"
+  ],
+  "online_verified": false
+}

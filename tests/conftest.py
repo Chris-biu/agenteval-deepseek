@@ -37,11 +37,18 @@ def run_fixture_full(
     model = ScriptedModel.from_script(script)
     injector = FaultInjector.from_fixture(script.faults)
     dispatcher = ToolDispatcher(environment, environment.tool_specs(), injector=injector)
+    effective = limits
+    if effective is None and script.limits:
+        # Fixtures may tighten the limits; the demo does the same.
+        effective = EpisodeLimits(
+            max_turns=int(script.limits.get("max_turns", 30)),
+            max_tool_calls=int(script.limits.get("max_tool_calls", 60)),
+        )
     result = run_episode(
         env=environment,
         user_turns=script.user,
         model=model,
-        limits=limits,
+        limits=effective,
         policy=PRACTICE_POLICY,
         dispatcher=dispatcher,
     )

@@ -1,0 +1,7 @@
+fixtures       11  failures 4
+distribution   environment_exception=2, premature_termination=1, rule_violation=1
+  V  covers=1  status=observed
+  R  covers=0  status=pending
+  C  covers=0  status=pending
+order          V > R > C
+written        C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\reports\baseline.md
