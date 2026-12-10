@@ -10,6 +10,7 @@ keeps the call ids intact.
 
 from __future__ import annotations
 
+import json
 from typing import Any, Sequence
 
 from tau2.agent.base import BaseAgent, ValidAgentInputMessage
@@ -100,6 +101,28 @@ def backfill_tool_names(history: list[Message]) -> list[Message]:
     return fixed
 
 
+def renumber(history: list[Message]) -> list[Message]:
+    """Give every message a stable, gap-free event number.
+
+    Strategies cite these numbers, so they must mean the same thing on every
+    turn: the n-th message of the conversation is event n.
+    """
+    return [
+        message
+        if message.event == index
+        else Message(
+            role=message.role,
+            content=message.content,
+            tool_calls=message.tool_calls,
+            tool_call_id=message.tool_call_id,
+            name=message.name,
+            event=index,
+            meta=message.meta,
+        )
+        for index, message in enumerate(history, start=1)
+    ]
+
+
 def to_tau2_assistant(turn: AssistantTurn) -> AssistantMessage:
     calls = (
         [
@@ -131,6 +154,8 @@ class Tau2Agent(BaseAgent[list[Message]]):
         name: str = "agenteval",
         on_assistant: Any = None,
         router: Any = None,
+        context: Any = None,
+        measure_tokens: bool = False,
     ) -> None:
         self.model = model
         self.specs = specs_from_tools(tools)
@@ -141,6 +166,28 @@ class Tau2Agent(BaseAgent[list[Message]]):
         self._on_assistant = on_assistant
         self.router = router
         self.route_log: list[dict[str, Any]] = []
+        self.context = context
+        self.context_log: list[dict[str, Any]] = []
+        self._observed = 0
+        self.measure_tokens = measure_tokens
+        self.prompt_tokens: list[int] = []
+        self._encoding = None
+
+    def _count_tokens(self, history: Sequence[Message], policy: str) -> int:
+        if self._encoding is None:
+            try:
+                import tiktoken
+
+                self._encoding = tiktoken.get_encoding("cl100k_base")
+            except Exception:  # pragma: no cover - tokenizer is a soft dependency
+                self._encoding = False
+        text = policy + "\n" + "\n".join(
+            (message.content or "") + json.dumps([c.to_dict() for c in message.tool_calls])
+            for message in history
+        )
+        if self._encoding is False:
+            return len(text) // 4
+        return len(self._encoding.encode(text))
 
     def get_init_state(
         self, message_history: Sequence[Tau2Message] | None = None
@@ -156,7 +203,11 @@ class Tau2Agent(BaseAgent[list[Message]]):
         history = list(state)
         if message is not None:  # the orchestrator opens the conversation with None
             history.extend(to_project_messages(message))
-        history = backfill_tool_names(history)
+        history = renumber(backfill_tool_names(history))
+        if self.context is not None:
+            for message in history[self._observed :]:
+                self.context.update(message)
+            self._observed = len(history)
         self.seen_inputs.append(
             {
                 "step": self.steps,
@@ -173,7 +224,21 @@ class Tau2Agent(BaseAgent[list[Message]]):
             decision = self.router.select(history, self.specs)
             visible_tools = [spec for spec in self.specs if spec.name in decision.selected]
             self.route_log.append({"step": self.steps, **decision.to_dict()})
-        turn = self.model.step(tuple(history), self.domain_policy, visible_tools)
+        model_history = history
+        model_policy = self.domain_policy
+        if self.context is not None:
+            model_history, model_policy = self.context.build(history, self.domain_policy)
+            self.context_log.append(
+                {
+                    "step": self.steps,
+                    "full_messages": len(history),
+                    "sent_messages": len(model_history),
+                    "policy_chars": len(model_policy),
+                }
+            )
+        if self.measure_tokens:
+            self.prompt_tokens.append(self._count_tokens(model_history, model_policy))
+        turn = self.model.step(tuple(model_history), model_policy, visible_tools)
         self.steps += 1
         if self.router is not None:
             entry = self.route_log[-1]
@@ -228,6 +293,22 @@ class ScriptedUser(BaseUser):
         """
         self.seed = seed
 
+    def _count_tokens(self, history: Sequence[Message], policy: str) -> int:
+        if self._encoding is None:
+            try:
+                import tiktoken
+
+                self._encoding = tiktoken.get_encoding("cl100k_base")
+            except Exception:  # pragma: no cover - tokenizer is a soft dependency
+                self._encoding = False
+        text = policy + "\n" + "\n".join(
+            (message.content or "") + json.dumps([c.to_dict() for c in message.tool_calls])
+            for message in history
+        )
+        if self._encoding is False:
+            return len(text) // 4
+        return len(self._encoding.encode(text))
+
     def get_init_state(
         self, message_history: Sequence[Tau2Message] | None = None
     ) -> UserState:
@@ -263,6 +344,22 @@ class ObservingUser(BaseUser):
         self._inner = inner
         self._on_user = on_user
         self._count = 0
+
+    def _count_tokens(self, history: Sequence[Message], policy: str) -> int:
+        if self._encoding is None:
+            try:
+                import tiktoken
+
+                self._encoding = tiktoken.get_encoding("cl100k_base")
+            except Exception:  # pragma: no cover - tokenizer is a soft dependency
+                self._encoding = False
+        text = policy + "\n" + "\n".join(
+            (message.content or "") + json.dumps([c.to_dict() for c in message.tool_calls])
+            for message in history
+        )
+        if self._encoding is False:
+            return len(text) // 4
+        return len(self._encoding.encode(text))
 
     def get_init_state(self, message_history: Any = None) -> UserState:
         return self._inner.get_init_state(message_history)

@@ -139,6 +139,15 @@ def _build_parser() -> argparse.ArgumentParser:
     route.add_argument("--ks", default="4,6")
     route.add_argument("--out", default=None)
     route.add_argument("--json", action="store_true")
+
+    ctx = sub.add_parser(
+        "context", help="measure what C changes in the prompt, task by task"
+    )
+    ctx.add_argument("--config", default=str(DEFAULT_CONFIG_PATH))
+    ctx.add_argument("--manifest", default="manifests/dev.json")
+    ctx.add_argument("--window", type=int, default=4)
+    ctx.add_argument("--out", default=None)
+    ctx.add_argument("--json", action="store_true")
     return parser
 
 
@@ -671,6 +680,50 @@ def cmd_route(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_context(args: argparse.Namespace) -> int:
+    from .eval.context_report import measure_context
+    from .manifests import load_manifest
+
+    config = load_config(args.config)
+    manifest_path = Path(args.manifest)
+    if not manifest_path.is_absolute():
+        manifest_path = PROJECT_ROOT / manifest_path
+    task_ids = load_manifest(manifest_path)["task_ids"]
+    result = measure_context(config, task_ids, window=args.window)
+    payload = result.to_dict()
+
+    if args.json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+    else:
+        print(f"dev tasks {len(task_ids)}   window {args.window} turns")
+        print(f"{'task':<6}{'msgs':<7}{'baseline':<11}{'context':<11}{'delta':<9}ratio")
+        for task in payload["tasks"]:
+            print(
+                f"{task['task_id']:<6}{task['messages']:<7}{task['baseline_tokens']:<11}"
+                f"{task['context_tokens']:<11}{task['delta']:<+9}{task['ratio']}"
+            )
+        print(
+            f"totals {payload['totals']['baseline']} -> {payload['totals']['context']} tokens "
+            f"({payload['totals']['context'] / payload['totals']['baseline']:.3f}x)"
+        )
+        print(
+            f"short tasks (<=18 msgs): n={payload['short']['count']} "
+            f"mean delta {payload['short']['mean_delta']}"
+        )
+        print(
+            f"long tasks (>18 msgs):  n={payload['long']['count']} "
+            f"mean delta {payload['long']['mean_delta']}"
+        )
+
+    target = Path(args.out) if args.out else PROJECT_ROOT / "reports" / "context.json"
+    if not target.is_absolute():
+        target = PROJECT_ROOT / target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"written        {target}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -697,6 +750,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_validate(args)
         if args.command == "route":
             return cmd_route(args)
+        if args.command == "context":
+            return cmd_context(args)
     except AgentEvalError as exc:
         print(f"error[{exc.code}]: {exc}", file=sys.stderr)
         return 2

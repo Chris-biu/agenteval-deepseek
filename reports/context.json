@@ -1,0 +1,113 @@
+{
+  "window": 4,
+  "tasks": [
+    {
+      "task_id": "2",
+      "messages": 28,
+      "baseline_tokens": 42511,
+      "context_tokens": 33925,
+      "delta": -8586,
+      "ratio": 0.798
+    },
+    {
+      "task_id": "5",
+      "messages": 16,
+      "baseline_tokens": 16090,
+      "context_tokens": 15815,
+      "delta": -275,
+      "ratio": 0.983
+    },
+    {
+      "task_id": "19",
+      "messages": 20,
+      "baseline_tokens": 27277,
+      "context_tokens": 24743,
+      "delta": -2534,
+      "ratio": 0.907
+    },
+    {
+      "task_id": "28",
+      "messages": 28,
+      "baseline_tokens": 45040,
+      "context_tokens": 35146,
+      "delta": -9894,
+      "ratio": 0.78
+    },
+    {
+      "task_id": "31",
+      "messages": 30,
+      "baseline_tokens": 43348,
+      "context_tokens": 34067,
+      "delta": -9281,
+      "ratio": 0.786
+    },
+    {
+      "task_id": "32",
+      "messages": 32,
+      "baseline_tokens": 48770,
+      "context_tokens": 37020,
+      "delta": -11750,
+      "ratio": 0.759
+    },
+    {
+      "task_id": "33",
+      "messages": 18,
+      "baseline_tokens": 19890,
+      "context_tokens": 18837,
+      "delta": -1053,
+      "ratio": 0.947
+    },
+    {
+      "task_id": "35",
+      "messages": 20,
+      "baseline_tokens": 25333,
+      "context_tokens": 23359,
+      "delta": -1974,
+      "ratio": 0.922
+    },
+    {
+      "task_id": "39",
+      "messages": 16,
+      "baseline_tokens": 13387,
+      "context_tokens": 13416,
+      "delta": 29,
+      "ratio": 1.002
+    },
+    {
+      "task_id": "43",
+      "messages": 16,
+      "baseline_tokens": 15704,
+      "context_tokens": 15344,
+      "delta": -360,
+      "ratio": 0.977
+    },
+    {
+      "task_id": "45",
+      "messages": 16,
+      "baseline_tokens": 18196,
+      "context_tokens": 16991,
+      "delta": -1205,
+      "ratio": 0.934
+    },
+    {
+      "task_id": "51",
+      "messages": 18,
+      "baseline_tokens": 21247,
+      "context_tokens": 20541,
+      "delta": -706,
+      "ratio": 0.967
+    }
+  ],
+  "short": {
+    "count": 6,
+    "mean_delta": -595.0
+  },
+  "long": {
+    "count": 6,
+    "mean_delta": -7336.5
+  },
+  "totals": {
+    "baseline": 336793,
+    "context": 289204
+  }
+}

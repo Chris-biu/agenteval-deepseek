@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**M3.2**（C 状态感知上下文）。M0.1–M0.3、M1.1、M2.1、M2.2、M3.1、M3.3 通过；M1.2 离线通过、在线受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
+当前任务：**M4.1**（冻结配置并执行五组正式评测）。M0.1–M0.3、M1.1、M2.1、M2.2、M3.1–M3.3 通过；M1.2 离线通过、在线受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -13,9 +13,9 @@
 | M2.1 | 批量、续跑、离线汇总 | 待办 | — |
 | M2.2 | 开发集失败归因 | 通过 | `baseline` 退出 0：11 夹具、4 失败；分布 `environment_exception=2, premature_termination=1, rule_violation=1`；顺序 `V > R > C`。`pytest` 121 passed。`reports/baseline.md`、`evidence/m2.2-attribution.md` |
 | M3.1 | R 路由 | 通过 | `route` 退出 0：dev 117 步，K=4 召回 0.974、K=6 召回 0.991；候选规模 6.6／7.4，工具定义 token 1441／1597（全量 3085，分词器 cl100k_base）；回退率 0.009。`pytest` 158 passed。`evidence/m3.1-routing.md`、`reports/routing.json` |
-| M3.2 | C 上下文 | 进行中 | — |
+| M3.2 | C 上下文 | 通过 | `context` 退出 0：12 题 prompt token 336793→289204（0.859x）；长任务均值 −7337、短任务 −595（一题为 +29）；状态字段均带事件号与原文；`pytest` 172 passed。`evidence/m3.2-context.md`、`reports/context.json` |
 | M3.3 | V 写操作校验 | 通过 | `validate` 退出 0：六次运行中 V 关闭时 2 次未授权写入生效（审计违规 1），V 开启时全部拦下且合法确认放行；`pytest` 143 passed。`evidence/m3.3-v.md`、`docs/V-COVERAGE.md` |
-| M4.1 | 冻结与五组正式评测 | 待办 | — |
+| M4.1 | 冻结与五组正式评测 | 进行中 | — |
 | M4.2 | 干净复现与对照交付 | 待办 | — |
 
 状态可用“待办／进行中／通过／部分完成／受阻”。修复后追加证据。下次应做什么由依赖与实际记录决定；三项 M3 的先后见 M2.2。手册里的示例命令与预期数据不能填作实测结果。
@@ -207,3 +207,16 @@
 结论口径：**成功率无法离线测量**——脚本化重放不受候选集影响，只能测召回与开销。K 是下限不是上限（必需工具会补齐），所以节省约一半而非三分之二。证据 `evidence/m3.1-routing.md`、`reports/routing.json`。
 
 未解决：R 仍会在个别步骤隐藏必要工具（K=6 时仅 task 45 的 `calculate`）；在线组需重测召回后再冻结 K。
+
+### 2026-12-10 · M3.2 · 通过（机制与成本已验证，收益待在线检验）
+
+做了什么：`strategies/context.py`（六个状态字段＋事件号＋原文引用、四轮窗口、工具请求与回执成对保留）、`eval/context_report.py`（逐题对比 prompt token）、`context` 命令；`Tau2Agent` 接入并在 trace 里记录每轮发送条数。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `python -m agenteval context` | 0 | 336793→289204 token（0.859x）；长任务均值 −7337，短任务 −595，其中 task 39 为 +29 |
+| `python -m pytest` | 0 | 172 passed |
+
+状态字段：已核验用户、目标订单、已观测订单状态、用户限制、待执行动作、当前确认，每项都带 `event` 与原文引用，可回到原始轨迹核对；无证据时明确写 `unknown`／`none`，不猜。改口会清空确认并改写目标订单。
+
+口径：C 的**收益**（少忘约束）无法离线证明——没有模型就没有“遗忘”。此处只证明状态正确、可追溯、政策完整、成本可测。证据 `evidence/m3.2-context.md`、`reports/context.json`。
