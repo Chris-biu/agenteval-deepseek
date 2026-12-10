@@ -1,0 +1,16 @@
+{
+  "kind": "agenteval.manifest",
+  "manifest_version": 1,
+  "name": "smoke",
+  "domain": "retail",
+  "task_set": "retail",
+  "split": "project-self-split",
+  "seed": 42,
+  "upstream_commit": "f8de30c298689cbe0117d76a378e7315a17e5bd8",
+  "task_ids": [
+    "28",
+    "31",
+    "51"
+  ],
+  "count": 3
+}

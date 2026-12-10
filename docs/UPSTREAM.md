@@ -41,10 +41,10 @@ not needed.
 # Data directory exists
 ```
 
-## Facts recorded at M0.1 (not yet the M1.1 interface map)
+## Facts recorded at M0.1
 
-These were confirmed while choosing the interpreter; the full five-entry-point
-map with paths and call examples is M1.1 work and lands in `evidence/upstream.md`.
+These were confirmed while choosing the interpreter. The full five-entry-point
+map with paths, symbols and call examples is `evidence/upstream.md` (M1.1).
 
 - `tau2.registry.registry.get_domains()` returns `airline, mock, retail, telecom, telecom-workflow`.
 - Retail task file `data/tau2/domains/retail/tasks.json` holds 114 tasks with keys
@@ -52,6 +52,9 @@ map with paths and call examples is M1.1 work and lands in `evidence/upstream.md
 - Retail assets live beside it: `policy.md`, `db.json`.
 - Task content includes `evaluation_criteria` (expected actions and reward basis).
   It must never reach the agent; M1.1/M1.2 add the leak test.
+- There is **no official dev/test split** in v0.2.0, and every retail task has an
+  empty `initial_state`. The project therefore self-splits and labels results
+  `project-self-split`; see `evidence/upstream.md` §"Task split".
 
 ## Version drift policy
 

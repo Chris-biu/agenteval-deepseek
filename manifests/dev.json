@@ -1,0 +1,25 @@
+{
+  "kind": "agenteval.manifest",
+  "manifest_version": 1,
+  "name": "dev",
+  "domain": "retail",
+  "task_set": "retail",
+  "split": "project-self-split",
+  "seed": 42,
+  "upstream_commit": "f8de30c298689cbe0117d76a378e7315a17e5bd8",
+  "task_ids": [
+    "2",
+    "5",
+    "19",
+    "28",
+    "31",
+    "32",
+    "33",
+    "35",
+    "39",
+    "43",
+    "45",
+    "51"
+  ],
+  "count": 12
+}

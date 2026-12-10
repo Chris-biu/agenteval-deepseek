@@ -1,0 +1,30 @@
+upstream       f8de30c298689cbe0117d76a378e7315a17e5bd8
+--- entry points ------------------------------------------------
+  retail_env: Retail environment construction and reset
+    tau2.domains.retail.environment.get_environment  (vendor\tau2-bench\src\tau2\domains\retail\environment.py)
+    tau2.environment.environment.Environment.set_state  (vendor\tau2-bench\src\tau2\environment\environment.py)
+    tau2.environment.environment.Environment.get_db_hash  (vendor\tau2-bench\src\tau2\environment\environment.py)
+  policy_tools: Policy text and tool catalogue
+    tau2.domains.retail.utils.RETAIL_POLICY_PATH  (vendor\tau2-bench\src\tau2\domains\retail\utils.py)
+    tau2.domains.retail.tools.RetailTools  (vendor\tau2-bench\src\tau2\domains\retail\tools.py)
+    tau2.environment.environment.Environment.get_tools  (vendor\tau2-bench\src\tau2\environment\environment.py)
+  tasks: Task set and its split
+    tau2.domains.retail.environment.get_tasks  (vendor\tau2-bench\src\tau2\domains\retail\environment.py)
+    tau2.data_model.tasks.Task  (vendor\tau2-bench\src\tau2\data_model\tasks.py)
+    tau2.run.get_tasks  (vendor\tau2-bench\src\tau2\run.py)
+  agent_step: Agent single-step interface
+    tau2.agent.base.BaseAgent.generate_next_message  (vendor\tau2-bench\src\tau2\agent\base.py)
+    tau2.agent.base.BaseAgent.get_init_state  (vendor\tau2-bench\src\tau2\agent\base.py)
+    tau2.agent.llm_agent.LLMAgent  (vendor\tau2-bench\src\tau2\agent\llm_agent.py)
+  grader: Official grading
+    tau2.evaluator.evaluator.evaluate_simulation  (vendor\tau2-bench\src\tau2\evaluator\evaluator.py)
+    tau2.evaluator.evaluator.EvaluationType  (vendor\tau2-bench\src\tau2\evaluator\evaluator.py)
+--- policy and tools --------------------------------------------
+  policy chars 6699  tools 15  user tools 0
+  calculate, cancel_pending_order, exchange_delivered_order_items, find_user_id_by_name_zip, find_user_id_by_email, get_order_details, get_product_details, get_user_details, list_all_product_types, modify_pending_order_address, modify_pending_order_items, modify_pending_order_payment, modify_user_address, return_delivered_order_items, transfer_to_human_agents
+--- tasks ------------------------------------------------------
+  114 tasks  ids ['0', '1', '2', '3', '4'] ...
+  evaluation types env, communicate, action, all, nl_assertions, all_with_nl_assertions
+--- reset ------------------------------------------------------
+  task 28  first b25c9cb211f5efcaee5dd646054a73c4a9f43f4f5acc32c10713cd9f9ac20e9c
+            second b25c9cb211f5efcaee5dd646054a73c4a9f43f4f5acc32c10713cd9f9ac20e9c  stable=True

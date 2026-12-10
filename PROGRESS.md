@@ -1,14 +1,14 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**M1.1**（定位上游接口并冻结清单）。M0.1–M0.3 已通过并留证。每次先读同目录的 `AGENTS.md`，结束前更新本页。
+当前任务：**M1.2**（对接多轮环境与真实模型；在线部分受阻，先做可离线验证的对接层）。M0.1–M0.3、M1.1 已通过并留证。每次先读同目录的 `AGENTS.md`，结束前更新本页。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
 | M0.1 | 独立环境与依赖 | 通过 | `pytest -q` 退出 0；`doctor` 退出 0、verdict ok、上游 SHA 一致。`evidence/m0.1-environment.md` |
 | M0.2 | 离线多轮工具调用 | 通过 | `demo --offline --run-id m0.2-demo` 退出 0，`user_stop turns=10 tool_calls=5 writes=1`；`pytest -q` 51 passed。`evidence/m0.2-offline-loop.md`、`runs/m0.2-demo/` |
-| M0.3 | 假成功与超时恢复 | 通过 | 11 个夹具全跑：7 PASS／4 FAIL，失败原因分别为 `claimed_success_without_write`、`status_mismatch`、`write_result_pending_verification`、`termination:max_turns`；`pytest -q` 63 passed。`evidence/m0.3-faults-recovery.md`、`runs/m0.3-*` |
-| M1.1 | 固定上游与清单 | 进行中 | — |
-| M1.2 | 三条真实冒烟 | 待办 | — |
+| M0.3 | 假成功与超时恢复 | 通过 | 11 个夹具：7 PASS／4 FAIL，失败原因分别为 `claimed_success_without_write`、`status_mismatch`、`write_result_pending_verification`、`termination:max_turns`；`pytest -q` 63 passed。`evidence/m0.3-faults-recovery.md`、`runs/m0.3-*` |
+| M1.1 | 固定上游与清单 | 通过 | `probe --task-id 28` 退出 0：五个入口全部解析、15 个工具、政策 6699 字符、重置两次同摘要、写入后重置复原；`manifests verify` 退出 0；`pytest -q` 88 passed。`evidence/upstream.md`、`manifests/*.json` |
+| M1.2 | 三条真实冒烟 | 进行中 | — |
 | M2.1 | 批量、续跑、离线汇总 | 待办 | — |
 | M2.2 | 开发集失败归因 | 待办 | — |
 | M3.1 | R 路由 | 待办 | — |
@@ -81,6 +81,21 @@
 两种故障对 Agent 的可见结果同形（`result_unknown: true`），只在真值日志与可见状态上可分。证据 `evidence/m0.3-faults-recovery.md`、`runs/m0.3-*`。
 
 未解决：练习判定不是官方评分器，M1.1 接入后以官方为准；基础设施故障在 M2.1 才区分为 missing。
+
+### 2026-12-10 · M1.1 · 通过
+
+做了什么：定位并实测上游五个入口（Retail 构造与重置、政策与工具、任务集、Agent 单步、官方评分）；确认该版本**没有官方 dev/test 划分**且 114 个任务 `initial_state` 全为空；按“同模板不跨池”的分组规则用种子 42 自划 12／3／20 三份清单并落盘哈希。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `python -m agenteval probe --task-id 28` | 0 | 五个入口全部解析；15 个工具；政策 6699 字符；重置两次摘要相同；写入后摘要变化、重置后复原 |
+| `python -m agenteval manifests build` | 0 | dev 12、smoke 3、heldout 20；哈希见下 |
+| `python -m agenteval manifests verify` | 0 | 无重复、smoke⊂dev、dev∩heldout=∅、计数 12/3/20 |
+| `python -m pytest -q` | 0 | 88 passed |
+
+清单 SHA-256：dev `ed8a1419…`、smoke `b0bee2b0…`、heldout `bd45a305…`（完整值见 `evidence/upstream.md`）。证据 `evidence/upstream.md`、`evidence/m1.1-probe-output.txt`、`evidence/m1.1-manifests-verify.txt`。
+
+口径变更记录（需负责人知晓，不改变范围）：因该版本无官方划分，清单标记为 `project-self-split`，与父规划“若该版本没有对应官方划分则项目自划”的条款一致；正式报告将注明“τ²-bench Retail 自选子集”。
 
 ## 会话记录格式
 

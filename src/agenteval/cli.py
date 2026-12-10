@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Any, Sequence
 
 from . import __version__
@@ -65,6 +66,24 @@ def _build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--out", default=None, help="output directory (default: runs/<run-id>)")
     demo.add_argument("--run-id", default=None, help="override the generated run id")
     demo.add_argument("--json", action="store_true", help="machine-readable summary")
+
+    manifests = sub.add_parser(
+        "manifests", help="build or verify the dev/smoke/heldout id lists"
+    )
+    manifests_sub = manifests.add_subparsers(dest="manifests_command", required=True)
+    build = manifests_sub.add_parser("build", help="regenerate the three manifests")
+    build.add_argument("--tasks", default=None, help="upstream retail tasks.json")
+    build.add_argument("--out", default=None, help="output directory")
+    build.add_argument("--seed", type=int, default=42)
+    verify = manifests_sub.add_parser("verify", help="check the three manifests agree")
+    verify.add_argument("--dir", default=None, help="directory holding the manifests")
+    verify.add_argument("--tasks", default=None, help="upstream retail tasks.json")
+
+    probe = sub.add_parser(
+        "probe", help="resolve the five upstream entry points and check a reset"
+    )
+    probe.add_argument("--task-id", default=None, help="also reset this task twice")
+    probe.add_argument("--json", action="store_true")
     return parser
 
 
@@ -245,6 +264,77 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return exit_code
 
 
+def _retail_tasks_path(override: str | None) -> Path:
+    if override:
+        return Path(override)
+    return PROJECT_ROOT / "vendor" / "tau2-bench" / "data" / "tau2" / "domains" / "retail" / "tasks.json"
+
+
+def cmd_manifests(args: argparse.Namespace) -> int:
+    from .manifests import build_all, read_all, verify_manifests
+
+    tasks_path = _retail_tasks_path(getattr(args, "tasks", None))
+    if args.manifests_command == "build":
+        out = Path(args.out) if args.out else PROJECT_ROOT / "manifests"
+        if not tasks_path.exists():
+            print(f"error: task file not found: {tasks_path}", file=sys.stderr)
+            return 2
+        result = build_all(tasks_path, out, seed=args.seed)
+        for name, info in result["files"].items():
+            print(f"{name:<8} {info['count']:>3} ids  sha256 {info['sha256']}  {info['path']}")
+        return 0
+
+    directory = Path(args.dir) if args.dir else PROJECT_ROOT / "manifests"
+    documents = read_all(directory)
+    known = None
+    if tasks_path.exists():
+        from .manifests import load_task_refs
+
+        known = [ref.task_id for ref in load_task_refs(tasks_path)]
+    problems = verify_manifests(
+        documents["dev"], documents["smoke"], documents["heldout"], known_ids=known
+    )
+    for name, document in documents.items():
+        print(f"{name:<8} {document['count']:>3} ids  {document['task_ids']}")
+    if problems:
+        for problem in problems:
+            print(f"error: {problem}")
+        print("verdict        failed")
+        return 1
+    print("verdict        ok (no duplicates, smoke within dev, dev disjoint from heldout)")
+    return 0
+
+
+def cmd_probe(args: argparse.Namespace) -> int:
+    from .upstream.probe import probe
+
+    info = probe(task_id=args.task_id)
+    if args.json:
+        print(json.dumps(info, indent=2, default=str))
+        return 0
+
+    print(f"upstream       {info['upstream_commit']}")
+    print("--- entry points " + "-" * 48)
+    for entry in info["entry_points"]:
+        print(f"  {entry['id']}: {entry['role']}")
+        for symbol in entry["resolved"]:
+            rel = Path(symbol["module_file"]).relative_to(PROJECT_ROOT) if symbol["module_file"] else "?"
+            print(f"    {symbol['symbol']}  ({rel})")
+    tools = info["policy_tools"]
+    print("--- policy and tools " + "-" * 44)
+    print(f"  policy chars {tools['policy_chars']}  tools {tools['tool_count']}  user tools {tools['user_tool_count']}")
+    print(f"  {', '.join(tools['tool_names'])}")
+    print("--- tasks " + "-" * 54)
+    print(f"  {info['task_index']['count']} tasks  ids {info['task_index']['ids'][:5]} ...")
+    print(f"  evaluation types {', '.join(info['evaluation_types'])}")
+    if "reset" in info:
+        reset = info["reset"]
+        print("--- reset " + "-" * 54)
+        print(f"  task {reset['task_id']}  first {reset['first']}")
+        print(f"            second {reset['second']}  stable={reset['stable']}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -253,6 +343,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_doctor(args)
         if args.command == "demo":
             return cmd_demo(args)
+        if args.command == "manifests":
+            return cmd_manifests(args)
+        if args.command == "probe":
+            return cmd_probe(args)
     except AgentEvalError as exc:
         print(f"error[{exc.code}]: {exc}", file=sys.stderr)
         return 2

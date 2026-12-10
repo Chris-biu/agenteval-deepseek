@@ -59,10 +59,13 @@ Implemented so far:
 .venv/Scripts/python.exe -m pytest -q                    # offline test suite
 .venv/Scripts/python.exe -m agenteval doctor             # env, pin, config check
 .venv/Scripts/python.exe -m agenteval doctor --json      # same, machine-readable
+.venv/Scripts/python.exe -m agenteval demo --offline     # replay a scripted episode, write a trace
+.venv/Scripts/python.exe -m agenteval manifests verify   # dev/smoke/heldout consistency
+.venv/Scripts/python.exe -m agenteval probe --task-id 28 # five upstream entry points + reset check
 ```
 
 Commands appear here only once they actually run; `run`, `resume`, `replay`,
-`report`, `compare` and `demo` are added by their milestones.
+`report` and `compare` are added by their milestones.
 
 ## Offline vs live
 
