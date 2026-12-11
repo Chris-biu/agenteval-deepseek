@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**M4.2**（干净复现与对照交付）。M0.1–M0.3、M1.1、M2.1、M2.2、M3.1–M3.3、M4.1（离线部分）通过；M1.2／M4.1 的在线部分受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
+当前任务：**无（手册十二项已完成离线部分）**。M0.1–M0.3、M1.1、M2.1、M2.2、M3.1–M3.3、M4.2 通过；M1.2、M4.1 为部分完成，缺口全部是同一件事：未登记模型与额度。下一步取决于负责人是否提供模型／密钥／额度。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -16,7 +16,7 @@
 | M3.2 | C 上下文 | 通过 | `context` 退出 0：12 题 prompt token 336793→289204（0.859x）；长任务均值 −7337、短任务 −595（一题为 +29）；状态字段均带事件号与原文；`pytest` 170 passed。`evidence/m3.2-context.md`、`reports/context.json` |
 | M3.3 | V 写操作校验 | 通过 | `validate` 退出 0：六次运行中 V 关闭时 2 次未授权写入生效（审计违规 1），V 开启时全部拦下且合法确认放行；`pytest` 143 passed。`evidence/m3.3-v.md`、`docs/V-COVERAGE.md` |
 | M4.1 | 冻结与五组正式评测 | 部分完成 | `freeze` 退出 0（git head、5 个 arm 摘要、3 份清单哈希）；五组 dev 运行各 12 条、0 缺失；`matrix` 显示 B/R/C 12/12、V/F 11/12（task 35 因 V 比预期动作更严被拦，作为退化案例保留）；`pytest` 171 passed。**留出集未开封**，在线评测缺模型。`evidence/m4.1-matrix.md`、`reports/m4.1-dev-matrix.md` |
-| M4.2 | 干净复现与对照交付 | 进行中 | — |
+| M4.2 | 干净复现与对照交付 | 通过 | 干净 venv 从锁文件安装后 `pytest` 179 passed、`demo` PASS、`report` 12/12；`export` 60 行符合列契约；`compare` 由四题教学用例钉住（2/4、2/4、1/1/1/0）。`evidence/m4.2-clean-repro.md`、`comparison-inputs/`、`docs/DEMO.md`、`docs/RESUME.md` |
 
 状态可用“待办／进行中／通过／部分完成／受阻”。修复后追加证据。下次应做什么由依赖与实际记录决定；三项 M3 的先后见 M2.2。手册里的示例命令与预期数据不能填作实测结果。
 
@@ -235,3 +235,20 @@
 唯一退化案例：task 35，预期动作里没有先读 `#W8528674` 就直接退货，V 以 `order_state_unknown` 拦下。判断：V 比评分器的预期动作更严，符合政策“动作前先查状态”，因此保留为退化而不是放宽规则。
 
 口径：脚本化重放不受候选集与上下文影响，所以 R/C 与 B 相同是**构造使然**，不能当作效果。留出集仍封存，在线评测缺模型、密钥与额度。证据 `evidence/m4.1-matrix.md`、`manifests/FREEZE.json`、`reports/m4.1-dev-matrix.md`。
+
+### 2026-12-11 · M4.2 · 通过（离线交付）
+
+做了什么：`eval/comparison.py`（列契约导出、外连接配对、重复键拒绝）、`export`／`compare` 命令、`comparison-inputs/`（三份清单副本＋基础提示＋配置，供另一份实现直接使用）、`docs/DEMO.md`（三分钟提纲）、`docs/RESUME.md`（可核验描述与占位）、README 重写命令与结果口径。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| 干净 venv：`pip install -r requirements.lock` → `-e .` → `-e vendor/tau2-bench` → `pip check` | 0 | 121 个固定依赖，无冲突 |
+| `.venv-clean/Scripts/python.exe -m pytest` | 0 | 179 passed in 24.75s |
+| `demo --offline --run-id clean-demo` | 0 | PASS，`user_stop`，1 次写入 |
+| `report --run-id m4.1-dev-b` | 0 | `12 / 12`、`Missing 0`，与工作环境一致 |
+| `export` | 0 | 60 行，列契约完整 |
+| `python -m pytest`（工作环境） | 0 | 179 passed |
+
+四题教学用例（`test_the_four_task_teaching_case`）：T1 双过、T2 仅本实现过、T3 仅对方过、T4 本实现缺失 → 两侧保守成功率均 2/4，共同完成 3，四格 1/1/1/0，单侧缺失 1。
+
+未交付（缺输入，已逐项标注）：真实模型五组表、留出集结果、pass^3、实测费用、跨实现数值。`docs/LIVE-STATUS.md` 给出恢复命令。

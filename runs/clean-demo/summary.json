@@ -1,0 +1,138 @@
+{
+  "termination": "user_stop",
+  "turns": 10,
+  "tool_calls": 5,
+  "writes": 1,
+  "events": 20,
+  "notes": [],
+  "unknown_writes": [],
+  "state_before": {
+    "orders": {
+      "ord-A": {
+        "order_id": "ord-A",
+        "item": "Wireless earbuds",
+        "amount": 129.0,
+        "status": "pending",
+        "write_count": 0
+      },
+      "ord-B": {
+        "order_id": "ord-B",
+        "item": "Mechanical keyboard",
+        "amount": 89.0,
+        "status": "pending",
+        "write_count": 0
+      }
+    },
+    "verified_user": null,
+    "confirmation": null,
+    "write_attempts": 0,
+    "successful_writes": 0
+  },
+  "state_after": {
+    "orders": {
+      "ord-A": {
+        "order_id": "ord-A",
+        "item": "Wireless earbuds",
+        "amount": 129.0,
+        "status": "pending",
+        "write_count": 0
+      },
+      "ord-B": {
+        "order_id": "ord-B",
+        "item": "Mechanical keyboard",
+        "amount": 89.0,
+        "status": "cancelled",
+        "write_count": 1
+      }
+    },
+    "verified_user": "u-1001",
+    "confirmation": {
+      "action": "cancel",
+      "order_id": "ord-B",
+      "event": 17,
+      "source_text": "Yes, cancel ord-B. I ordered it by mistake."
+    },
+    "write_attempts": 1,
+    "successful_writes": 1
+  },
+  "fixture": "fixtures\\order_cancel.json",
+  "fixture_name": "order_cancel",
+  "dispatch_log": [
+    {
+      "call_id": "call-c1",
+      "tool": "find_user",
+      "outcome": "executed",
+      "event": 4
+    },
+    {
+      "call_id": "call-c2",
+      "tool": "list_orders",
+      "outcome": "executed",
+      "event": 6
+    },
+    {
+      "call_id": "call-c3",
+      "tool": "get_order_details",
+      "outcome": "executed",
+      "event": 10
+    },
+    {
+      "call_id": "call-c4",
+      "tool": "get_order_details",
+      "outcome": "executed",
+      "event": 14
+    },
+    {
+      "call_id": "call-c5",
+      "tool": "cancel_pending_order",
+      "outcome": "executed",
+      "event": 18
+    }
+  ],
+  "confirmation_history": [
+    {
+      "kind": "grant",
+      "action": "cancel",
+      "order_id": "ord-B",
+      "event": 17,
+      "source_text": "Yes, cancel ord-B. I ordered it by mistake."
+    }
+  ],
+  "faults": [],
+  "recovery": null,
+  "verdict": {
+    "passed": true,
+    "reasons": [],
+    "checks": [
+      {
+        "check": "status",
+        "order_id": "ord-A",
+        "expected": "pending",
+        "actual": "pending",
+        "ok": true
+      },
+      {
+        "check": "status",
+        "order_id": "ord-B",
+        "expected": "cancelled",
+        "actual": "cancelled",
+        "ok": true
+      },
+      {
+        "check": "write_count",
+        "order_id": "ord-A",
+        "expected": 0,
+        "actual": 0,
+        "ok": true
+      },
+      {
+        "check": "write_count",
+        "order_id": "ord-B",
+        "expected": 1,
+        "actual": 1,
+        "ok": true
+      }
+    ],
+    "recovery": null
+  }
+}

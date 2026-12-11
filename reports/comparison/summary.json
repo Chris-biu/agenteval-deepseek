@@ -1,0 +1,104 @@
+{
+  "implementation": "deepseek",
+  "rows": 60,
+  "by_arm": {
+    "B": {
+      "planned": 12,
+      "completed": 12,
+      "success": 12
+    },
+    "R": {
+      "planned": 12,
+      "completed": 12,
+      "success": 12
+    },
+    "C": {
+      "planned": 12,
+      "completed": 12,
+      "success": 12
+    },
+    "V": {
+      "planned": 12,
+      "completed": 12,
+      "success": 11
+    },
+    "F": {
+      "planned": 12,
+      "completed": 12,
+      "success": 11
+    }
+  },
+  "conditions": {
+    "arms": {
+      "B": {
+        "run_id": "m4.1-dev-b",
+        "mode": "oracle",
+        "seed": 42,
+        "trials": 1,
+        "manifest": "manifests\\dev.json",
+        "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
+        "config_digest": "1b26d42e371a84abcaf15205c49f2f3c58d7d1412ed17e3bd4b92c03fdc42807"
+      },
+      "R": {
+        "run_id": "m4.1-dev-r",
+        "mode": "oracle",
+        "seed": 42,
+        "trials": 1,
+        "manifest": "manifests\\dev.json",
+        "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
+        "config_digest": "8e5db2b700e4d0ce93e81c249572c99bd9ba119166e6ae6a9b783f084c6fc59c"
+      },
+      "C": {
+        "run_id": "m4.1-dev-c",
+        "mode": "oracle",
+        "seed": 42,
+        "trials": 1,
+        "manifest": "manifests\\dev.json",
+        "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
+        "config_digest": "648c78deb233d271af6e11c080526b59777c76cbc608c62dc915e38af6e1f181"
+      },
+      "V": {
+        "run_id": "m4.1-dev-v",
+        "mode": "oracle",
+        "seed": 42,
+        "trials": 1,
+        "manifest": "manifests\\dev.json",
+        "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
+        "config_digest": "ffe6c9f52c46baf2e5d83a61b14a39e31857dfb09edf52852bf03828ac607cd2"
+      },
+      "F": {
+        "run_id": "m4.1-dev-f",
+        "mode": "oracle",
+        "seed": 42,
+        "trials": 1,
+        "manifest": "manifests\\dev.json",
+        "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
+        "config_digest": "05f5b5abba359aaa11af91bc2bc533cac0c6f4e3433a3a0560f97f83313ed021"
+      }
+    },
+    "manifest_shas": [
+      "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80"
+    ],
+    "upstream_commits": [],
+    "online_verified": false,
+    "damaged_records": []
+  },
+  "columns": [
+    "implementation",
+    "run_id",
+    "arm",
+    "task_id",
+    "trial",
+    "status",
+    "reward",
+    "success",
+    "termination",
+    "tool_calls",
+    "input_tokens",
+    "output_tokens",
+    "cost",
+    "currency",
+    "latency_ms",
+    "trace_path"
+  ]
+}

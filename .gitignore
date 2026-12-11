@@ -18,3 +18,6 @@ vendor/tau2-bench/
 # Local scratch
 .tmp/
 *.log
+
+# Clean-room verification environment
+.venv-clean/

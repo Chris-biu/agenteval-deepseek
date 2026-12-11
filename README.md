@@ -53,25 +53,64 @@ package cannot resolve to another checkout.
 
 ## Commands
 
-Implemented so far:
+Every command below has been run in this repository; the exit code and output are
+recorded under `evidence/`.
 
 ```powershell
-.venv/Scripts/python.exe -m pytest -q                    # offline test suite
-.venv/Scripts/python.exe -m agenteval doctor             # env, pin, config check
-.venv/Scripts/python.exe -m agenteval doctor --json      # same, machine-readable
-.venv/Scripts/python.exe -m agenteval demo --offline     # replay a scripted episode, write a trace
-.venv/Scripts/python.exe -m agenteval manifests verify   # dev/smoke/heldout consistency
-.venv/Scripts/python.exe -m agenteval probe --task-id 28 # five upstream entry points + reset check
-.venv/Scripts/python.exe -m agenteval smoke --mode oracle # official orchestrator + grader, no model
-.venv/Scripts/python.exe -m agenteval smoke --mode silent # same pipeline, no tool calls (control)
-.venv/Scripts/python.exe -m agenteval run --manifest manifests/dev.json --run-id dev-b --mode silent
+# checks and the offline episode loop
+.venv/Scripts/python.exe -m pytest -q                      # 179 offline tests
+.venv/Scripts/python.exe -m agenteval doctor               # interpreter, pin, config
+.venv/Scripts/python.exe -m agenteval demo --offline       # replay a scripted episode, write a trace
+.venv/Scripts/python.exe -m agenteval validate             # V gate: six runs, V off and on
+
+# upstream and the frozen task lists
+.venv/Scripts/python.exe -m agenteval probe --task-id 28   # five entry points + reset check
+.venv/Scripts/python.exe -m agenteval manifests verify     # dev/smoke/heldout consistency
+
+# batch runs and reports
+.venv/Scripts/python.exe -m agenteval smoke --mode oracle  # official orchestrator + grader, no model
+.venv/Scripts/python.exe -m agenteval run --config configs/arms/b.json --manifest manifests/dev.json --run-id dev-b --mode oracle
 .venv/Scripts/python.exe -m agenteval resume --run-id dev-b
 .venv/Scripts/python.exe -m agenteval report --run-id dev-b
+.venv/Scripts/python.exe -m agenteval baseline             # failure attribution -> reports/baseline.md
+
+# strategy measurements and the frozen matrix
+.venv/Scripts/python.exe -m agenteval route                # R: recall and catalogue tokens
+.venv/Scripts/python.exe -m agenteval context              # C: prompt tokens per task
+.venv/Scripts/python.exe -m agenteval freeze               # write manifests/FREEZE.json
+.venv/Scripts/python.exe -m agenteval matrix               # five arms + pairings vs B
+
+# cross-implementation
+.venv/Scripts/python.exe -m agenteval export               # reports/comparison/trials.csv
+.venv/Scripts/python.exe -m agenteval compare --left reports/comparison --right imports/owner-comparison
 ```
 
-Commands appear here only once they actually run; `replay` and `compare` are
-added by their milestones. Live model runs are blocked on credentials — see
-`docs/LIVE-STATUS.md`.
+Live model runs are blocked on credentials — see `docs/LIVE-STATUS.md`. The
+three-minute walkthrough is `docs/DEMO.md`.
+
+## Results, and what they do and do not measure
+
+| Report | What it shows | Caveat |
+| --- | --- | --- |
+| `reports/baseline.md` | failure corpus, first divergence, module order `V > R > C` | offline fixtures, no model |
+| `reports/routing.json` | R recall 0.974 (K=4) / 0.991 (K=6); tokens 1441/1597 vs 3085 | success unchanged by construction |
+| `reports/context.json` | C prompt tokens 0.859× overall, 0.76–0.80× on long tasks | benefit unproven without a model |
+| `reports/m4.1-dev-matrix.md` | five arms on dev, pairings vs B, one regression | every row `online verified: no` |
+| `reports/comparison/trials.csv` | 60 rows in the shared column contract | other implementation's export missing |
+
+Nothing here is a capability result. The oracle replay (12/12) proves the grader
+is wired; the silent control (0/12) proves it discriminates. Both are labelled in
+the evidence files.
+
+## Cross-implementation comparison
+
+`reports/comparison/` holds this side's export: `trials.csv` in the fixed column
+contract, `summary.json` with manifest hashes and upstream commits, and
+`columns.md`. To compare, drop the other implementation's export into
+`imports/owner-comparison/` and run `compare`; it outer-joins on
+`(arm, task_id, trial)`, rejects duplicate keys, and reports both, only-left,
+only-right, neither, and one-side-missing counts. The contract is pinned by a
+four-task teaching test that must produce 2/4, 2/4 and cells 1/1/1/0.
 
 ## Offline vs live
 
@@ -81,21 +120,45 @@ added by their milestones. Live model runs are blocked on credentials — see
 config is rejected before any call if a model id, a credential variable or the
 cap is missing, and all problems are reported in one message.
 
+`configs/arms/{b,r,c,v,f}.json` are the five experiment arms; the switches and
+their parameters (K, window) are inside the config, so the config digest covers
+them.
+
 Secret values are never loaded into the config object, never printed, and never
 written to a trace — only the variable name and whether it is set.
 
 ## Layout
 
 ```
-configs/    offline and live configuration
-docs/       upstream pin, fixtures, notes
-evidence/   per-milestone acceptance records (commands, exit codes, output)
-fixtures/   offline scripted-model data
-manifests/  task id lists and their hashes
-reports/    generated analysis
-runs/       raw traces and result indexes
-scripts/    bootstrap and helper entry points
-src/agenteval/  package: agent, adapters, strategies, eval
-tests/      offline test suite
-vendor/     pinned upstream checkout (git-ignored)
+configs/          offline, live example, and the five arms
+docs/             upstream pin, fixtures, V coverage, live status, demo, resume drafts
+evidence/         per-milestone acceptance records (commands, exit codes, output)
+fixtures/         offline scripted-model episodes, including the fault cases
+manifests/        task id lists, their hashes, and the freeze record
+reports/          generated analysis and the comparison export
+runs/             raw traces and per-trial records
+scripts/          bootstrap
+src/agenteval/
+  agent/          single-step interface, scripted double, oracle replay, live client
+  adapters/       tau2 messages <-> project events
+  strategies/     R routing, C context, V write validation
+  eval/           runner, store, report, attribution, matrix, comparison, smoke
+  loop/           practice driver, dispatcher, fault injection, recovery
+tests/            179 offline tests
+vendor/           pinned upstream checkout (git-ignored)
 ```
+
+## Reproducing this from a clean environment
+
+```powershell
+python -m venv .venv-clean
+.venv-clean/Scripts/python.exe -m pip install -r requirements.lock
+.venv-clean/Scripts/python.exe -m pip install -e vendor/tau2-bench
+.venv-clean/Scripts/python.exe -m pip install -e .
+.venv-clean/Scripts/python.exe -m pytest
+.venv-clean/Scripts/python.exe -m agenteval demo --offline --run-id clean-demo
+.venv-clean/Scripts/python.exe -m agenteval report --run-id m4.1-dev-b
+```
+
+Verified on 2026-12-11: 179 passed, demo PASS, report `12 / 12`, no credentials
+present. See `evidence/m4.2-clean-repro.md`.

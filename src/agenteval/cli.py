@@ -157,6 +157,16 @@ def _build_parser() -> argparse.ArgumentParser:
     matrix.add_argument("--prefix", default="m4.1-dev")
     matrix.add_argument("--arms", default="b,r,c,v,f")
     matrix.add_argument("--write", default=None)
+
+    export = sub.add_parser("export", help="write the unified per-trial table")
+    export.add_argument("--prefix", default="m4.1-dev")
+    export.add_argument("--arms", default="b,r,c,v,f")
+    export.add_argument("--out", default=None)
+
+    compare = sub.add_parser("compare", help="paired comparison of two exports")
+    compare.add_argument("--left", default="reports/comparison")
+    compare.add_argument("--right", required=True)
+    compare.add_argument("--out", default=None)
     return parser
 
 
@@ -766,6 +776,39 @@ def cmd_matrix(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export(args: argparse.Namespace) -> int:
+    from .eval.comparison import export_trials
+
+    arms = [item.strip() for item in args.arms.split(",") if item.strip()]
+    run_ids = {arm.upper(): f"{args.prefix}-{arm}" for arm in arms}
+    out = Path(args.out) if args.out else PROJECT_ROOT / "reports" / "comparison"
+    path = export_trials(run_ids, out)
+    rows = sum(1 for _ in path.read_text(encoding="utf-8").splitlines()) - 1
+    print(f"rows           {rows}")
+    print(f"written        {path}")
+    return 0
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    from .eval.comparison import compare_tables, load_trials, render_comparison
+
+    left_dir = Path(args.left)
+    right_dir = Path(args.right)
+    if not left_dir.is_absolute():
+        left_dir = PROJECT_ROOT / left_dir
+    if not right_dir.is_absolute():
+        right_dir = PROJECT_ROOT / right_dir
+    result = compare_tables(load_trials(left_dir), load_trials(right_dir))
+    markdown = render_comparison(result, str(left_dir.name), str(right_dir.name))
+    print(markdown)
+    target = Path(args.out) if args.out else left_dir / "paired.md"
+    if not target.is_absolute():
+        target = PROJECT_ROOT / target
+    target.write_text(markdown, encoding="utf-8", newline="\n")
+    print(f"written        {target}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -798,6 +841,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_freeze(args)
         if args.command == "matrix":
             return cmd_matrix(args)
+        if args.command == "export":
+            return cmd_export(args)
+        if args.command == "compare":
+            return cmd_compare(args)
     except AgentEvalError as exc:
         print(f"error[{exc.code}]: {exc}", file=sys.stderr)
         return 2

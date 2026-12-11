@@ -1,0 +1,33 @@
+{
+  "kind": "agenteval.manifest",
+  "manifest_version": 1,
+  "name": "heldout",
+  "domain": "retail",
+  "task_set": "retail",
+  "split": "project-self-split",
+  "seed": 42,
+  "upstream_commit": "f8de30c298689cbe0117d76a378e7315a17e5bd8",
+  "task_ids": [
+    "10",
+    "23",
+    "44",
+    "61",
+    "64",
+    "73",
+    "76",
+    "81",
+    "82",
+    "83",
+    "84",
+    "87",
+    "88",
+    "89",
+    "90",
+    "92",
+    "108",
+    "109",
+    "110",
+    "113"
+  ],
+  "count": 20
+}
