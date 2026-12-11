@@ -1,0 +1,162 @@
+{
+  "kind": "agenteval.freeze",
+  "created_utc": "2026-12-11T01:52:15+00:00",
+  "agenteval_version": "0.1.0",
+  "source_hash": "92fbf3ea5914f0ae29142fd6c604e45a991815effe99e8f7a7e5a24f07ab8ab9",
+  "git_head": "166d859416107fad086a1ac001de48f07203bbd6",
+  "upstream_commit": "f8de30c298689cbe0117d76a378e7315a17e5bd8",
+  "manifests": {
+    "dev": {
+      "path": "manifests\\dev.json",
+      "count": 12,
+      "sha256": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
+      "task_ids": [
+        "2",
+        "5",
+        "19",
+        "28",
+        "31",
+        "32",
+        "33",
+        "35",
+        "39",
+        "43",
+        "45",
+        "51"
+      ]
+    },
+    "smoke": {
+      "path": "manifests\\smoke.json",
+      "count": 3,
+      "sha256": "b0bee2b02250f7e4489d2e6d095c0da1c4ba365567978ae0be19f6b8166f6c28",
+      "task_ids": [
+        "28",
+        "31",
+        "51"
+      ]
+    },
+    "heldout": {
+      "path": "manifests\\heldout.json",
+      "count": 20,
+      "sha256": "bd45a305c4052dd6e8a853483298d2d5ec6ef0b988010e2cef9098c85b0c8ed5",
+      "task_ids": [
+        "10",
+        "23",
+        "44",
+        "61",
+        "64",
+        "73",
+        "76",
+        "81",
+        "82",
+        "83",
+        "84",
+        "87",
+        "88",
+        "89",
+        "90",
+        "92",
+        "108",
+        "109",
+        "110",
+        "113"
+      ]
+    }
+  },
+  "arms": {
+    "B": {
+      "config": "configs\\arms\\b.json",
+      "config_sha256": "b7909e65529be33e18826a4603ef5c35a1a594a2ca8251c5b224c56a2afc165b",
+      "strategies": {
+        "routing": false,
+        "context": false,
+        "validator": false
+      },
+      "routing": {
+        "k": 6,
+        "threshold": 1.0
+      },
+      "context": {
+        "window": 4
+      },
+      "digest_with_dev": "1b26d42e371a84abcaf15205c49f2f3c58d7d1412ed17e3bd4b92c03fdc42807"
+    },
+    "R": {
+      "config": "configs\\arms\\r.json",
+      "config_sha256": "77ef8c4a972adbe76ea7ca27b297c2ee7663c81559e50dd6ca47825aeb091f40",
+      "strategies": {
+        "routing": true,
+        "context": false,
+        "validator": false
+      },
+      "routing": {
+        "k": 6,
+        "threshold": 1.0
+      },
+      "context": {
+        "window": 4
+      },
+      "digest_with_dev": "8e5db2b700e4d0ce93e81c249572c99bd9ba119166e6ae6a9b783f084c6fc59c"
+    },
+    "C": {
+      "config": "configs\\arms\\c.json",
+      "config_sha256": "c2ef0c514a50bc509a74a249c4830bfcf044c7b0a25b731a814c582d79158fb6",
+      "strategies": {
+        "routing": false,
+        "context": true,
+        "validator": false
+      },
+      "routing": {
+        "k": 6,
+        "threshold": 1.0
+      },
+      "context": {
+        "window": 4
+      },
+      "digest_with_dev": "648c78deb233d271af6e11c080526b59777c76cbc608c62dc915e38af6e1f181"
+    },
+    "V": {
+      "config": "configs\\arms\\v.json",
+      "config_sha256": "1ffabece0d2f8f744c31595b80a29ddc0798ebef055d579278d599aa345055c5",
+      "strategies": {
+        "routing": false,
+        "context": false,
+        "validator": true
+      },
+      "routing": {
+        "k": 6,
+        "threshold": 1.0
+      },
+      "context": {
+        "window": 4
+      },
+      "digest_with_dev": "ffe6c9f52c46baf2e5d83a61b14a39e31857dfb09edf52852bf03828ac607cd2"
+    },
+    "F": {
+      "config": "configs\\arms\\f.json",
+      "config_sha256": "cbfc47bb40598f93aab487296ad5ab384c26095f832bccffea6dc809b1b25486",
+      "strategies": {
+        "routing": true,
+        "context": true,
+        "validator": true
+      },
+      "routing": {
+        "k": 6,
+        "threshold": 1.0
+      },
+      "context": {
+        "window": 4
+      },
+      "digest_with_dev": "05f5b5abba359aaa11af91bc2bc533cac0c6f4e3433a3a0560f97f83313ed021"
+    }
+  },
+  "protocol": {
+    "trials_per_task": 1,
+    "seed": 42,
+    "dev_tasks": 12,
+    "heldout_tasks": 20,
+    "planned_first_round": 100,
+    "heldout_sealed": true,
+    "note": "the held-out list stays sealed until a model is registered; the matrix below was produced on the dev list with the offline executors"
+  }
+}

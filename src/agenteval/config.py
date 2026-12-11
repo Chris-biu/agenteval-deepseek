@@ -38,7 +38,11 @@ TOP_LEVEL_KEYS = (
     "models",
     "budget",
     "offline",
+    "routing",
+    "context",
 )
+ROUTING_KEYS = ("k", "threshold")
+CONTEXT_KEYS = ("window",)
 MODEL_KEYS = ("model", "api_key_env", "base_url", "temperature")
 BUDGET_KEYS = ("currency", "max_total", "price_source")
 OFFLINE_KEYS = ("script",)
@@ -130,6 +134,21 @@ class Strategies:
 
 
 @dataclass(frozen=True)
+class RoutingSettings:
+    """Parameters of the R strategy, kept in the config so the digest covers them."""
+
+    k: int = 6
+    threshold: float = 1.0
+
+
+@dataclass(frozen=True)
+class ContextSettings:
+    """Parameters of the C strategy."""
+
+    window: int = 4
+
+
+@dataclass(frozen=True)
 class Budget:
     currency: str = "CNY"
     max_total: float | None = None
@@ -146,6 +165,8 @@ class Config:
     agent: ModelSpec = field(default_factory=lambda: ModelSpec("agent"))
     user: ModelSpec = field(default_factory=lambda: ModelSpec("user"))
     budget: Budget = field(default_factory=Budget)
+    routing: RoutingSettings = field(default_factory=RoutingSettings)
+    context: ContextSettings = field(default_factory=ContextSettings)
     offline_script: Path | None = None
     raw: dict[str, Any] = field(default_factory=dict)
 
@@ -192,6 +213,8 @@ class Config:
                 "max_total": self.budget.max_total,
                 "price_source": self.budget.price_source,
             },
+            "routing": {"k": self.routing.k, "threshold": self.routing.threshold},
+            "context": {"window": self.context.window},
             "offline_script": str(self.offline_script) if self.offline_script else None,
         }
 
@@ -278,6 +301,38 @@ def _parse_strategies(data: Any, problems: list[str]) -> Strategies:
     return Strategies(**values)
 
 
+def _parse_routing(data: Any, problems: list[str]) -> RoutingSettings:
+    if data is None:
+        return RoutingSettings()
+    if not isinstance(data, dict):
+        problems.append("routing must be an object")
+        return RoutingSettings()
+    _reject_unknown(data, ROUTING_KEYS, "routing", problems)
+    k = data.get("k", 6)
+    if not _is_positive_int(k):
+        problems.append("routing.k must be a positive integer")
+        k = 6
+    threshold = data.get("threshold", 1.0)
+    if not _is_number(threshold):
+        problems.append("routing.threshold must be a number")
+        threshold = 1.0
+    return RoutingSettings(k=k, threshold=float(threshold))
+
+
+def _parse_context(data: Any, problems: list[str]) -> ContextSettings:
+    if data is None:
+        return ContextSettings()
+    if not isinstance(data, dict):
+        problems.append("context must be an object")
+        return ContextSettings()
+    _reject_unknown(data, CONTEXT_KEYS, "context", problems)
+    window = data.get("window", 4)
+    if not _is_positive_int(window):
+        problems.append("context.window must be a positive integer")
+        window = 4
+    return ContextSettings(window=window)
+
+
 def _parse_budget(data: Any, problems: list[str]) -> Budget:
     if data is None:
         return Budget()
@@ -345,6 +400,9 @@ def build_config(data: Any, path: Path, env: Mapping[str, str] | None = None) ->
     agent = _parse_model("agent", models.get("agent"), problems)
     user = _parse_model("user", models.get("user"), problems)
 
+    routing = _parse_routing(data.get("routing"), problems)
+    context = _parse_context(data.get("context"), problems)
+
     budget_doc = data.get("budget")
     budget = _parse_budget(budget_doc, problems)
     # A field that was supplied but malformed already has its own message; do
@@ -406,6 +464,8 @@ def build_config(data: Any, path: Path, env: Mapping[str, str] | None = None) ->
         agent=agent,
         user=user,
         budget=budget,
+        routing=routing,
+        context=context,
         offline_script=offline_script,
         raw=data if isinstance(data, dict) else {},
     )

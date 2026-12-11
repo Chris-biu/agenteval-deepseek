@@ -1,0 +1,28 @@
+{
+  "run_id": "m4.1-dev-b",
+  "arm": "B",
+  "mode": "oracle",
+  "task_ids": [
+    "2",
+    "5",
+    "19",
+    "28",
+    "31",
+    "32",
+    "33",
+    "35",
+    "39",
+    "43",
+    "45",
+    "51"
+  ],
+  "trials": 1,
+  "seed": 42,
+  "config_digest": "1b26d42e371a84abcaf15205c49f2f3c58d7d1412ed17e3bd4b92c03fdc42807",
+  "manifest": "manifests\\dev.json",
+  "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
+  "budget_max": null,
+  "currency": "CNY",
+  "created_utc": "2026-12-11T01:50:21+00:00",
+  "planned": 12
+}

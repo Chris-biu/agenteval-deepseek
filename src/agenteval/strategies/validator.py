@@ -47,7 +47,11 @@ IDENTITY_TOOLS = (
     "get_user_details",
 )
 
-ORDER_ID_RE = re.compile(r"(#[A-Z]\d{6,8}\b|ord-[A-Za-z0-9]+)")
+#: an entity is either an order id or a user id, because ``modify_user_address``
+#: is confirmed against the customer, not an order
+ENTITY_RE = re.compile(
+    r"(#[A-Z]\d{6,8}\b|ord-[A-Za-z0-9]+|\b[a-z]+_[a-z]+_\d{3,}\b)"
+)
 AFFIRM_RE = re.compile(
     r"\b(yes|yeah|yep|sure|confirm|confirmed|go ahead|please do|that'?s right|correct|okay)\b",
     re.IGNORECASE,
@@ -126,7 +130,7 @@ class WriteValidator:
 
     def observe_user(self, message: Message) -> None:
         text = message.content or ""
-        ids = ORDER_ID_RE.findall(text)
+        ids = ENTITY_RE.findall(text)
         if RETRACT_RE.search(text):
             self.current_confirmation = None
         affirm = AFFIRM_RE.search(text)
@@ -146,7 +150,7 @@ class WriteValidator:
         if message.tool_calls:
             return
         text = message.content or ""
-        self._last_proposal = (_action_of(text), ORDER_ID_RE.findall(text))
+        self._last_proposal = (_action_of(text), ENTITY_RE.findall(text))
 
     def observe_tool(self, call: ToolCall, result: ToolResult) -> None:
         payload = result.payload if isinstance(result.payload, dict) else {}

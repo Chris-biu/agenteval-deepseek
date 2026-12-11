@@ -1,0 +1,24 @@
+# Arm matrix
+
+> Offline plumbing run unless `online verified` is yes for every row.
+
+| Arm | Run | Planned | Completed | Missing | Success | Success/planned | Online verified |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| B | `m4.1-dev-b` | 12 | 12 | 0 | 12/12 | 100.0% | no |
+| R | `m4.1-dev-r` | 12 | 12 | 0 | 12/12 | 100.0% | no |
+| C | `m4.1-dev-c` | 12 | 12 | 0 | 12/12 | 100.0% | no |
+| V | `m4.1-dev-v` | 12 | 12 | 0 | 11/12 | 91.7% | no |
+| F | `m4.1-dev-f` | 12 | 12 | 0 | 11/12 | 91.7% | no |
+
+## Paired against B (by task and trial)
+
+| Arm | both | only baseline | only arm | neither | baseline missing | arm missing |
+| --- | --- | --- | --- | --- | --- | --- |
+| R | 12 | 0 | 0 | 0 | 0 | 0 |
+| C | 12 | 0 | 0 | 0 | 0 | 0 |
+| V | 11 | 1 | 0 | 0 | 0 | 0 |
+| F | 11 | 1 | 0 | 0 | 0 | 0 |
+
+`only arm` rows are the ones to replay first: they are where the module changed the outcome. `only baseline` rows are the regressions.
+
+written        C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\reports\m4.1-dev-matrix.md

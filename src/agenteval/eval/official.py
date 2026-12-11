@@ -239,32 +239,43 @@ def _message_dict(message: Any) -> dict[str, Any]:
 def leak_check(run: OfficialRun, task_id: str) -> list[str]:
     """Check that the agent's visible input contains no grading information.
 
-    The three things that must never reach the agent are: the expected actions
-    (the answer), the user simulator's private instructions (the goal), and any
-    grader output. This inspects the exact text handed to the model on each step.
+    Three channels matter, and they are not equally risky:
+
+    * the **user** channel must never contain an expected action name or the
+      simulator's private brief - that would hand over the answer;
+    * the **tool** channel legitimately names tools (a refusal says which call
+      was refused), so it is only checked for grading keywords;
+    * the **assistant** channel is the model's own output and is not an input.
+
+    Any occurrence of ``evaluation_criteria``, ``reward_basis``, ``expected_state``
+    or "reward" anywhere in the input is a failure.
     """
     from ..upstream.probe import get_task
 
     task = get_task(task_id)
     problems: list[str] = []
     criteria = task.evaluation_criteria
-    forbidden: list[str] = ["evaluation_criteria", "reward_basis", "expected_state"]
-
+    action_names: list[str] = []
     if criteria is not None and criteria.actions:
-        for action in criteria.actions:
-            forbidden.append(action.name)
+        action_names = [action.name for action in criteria.actions]
+
+    user_text = "\n".join(entry.get("user_text", "") for entry in run.visible_inputs)
+    all_text = "\n".join(entry["text"] for entry in run.visible_inputs)
+
+    for needle in action_names:
+        if needle and needle in user_text:
+            problems.append(f"user input contains the expected action {needle!r}")
+
     instructions = getattr(task.user_scenario, "instructions", None)
     if instructions is not None:
         text = str(instructions)
-        # a distinctive slice of the private brief, not the whole thing
         snippet = text.strip().splitlines()[0][:40] if text.strip() else ""
-        if len(snippet) >= 12:
-            forbidden.append(snippet)
+        if len(snippet) >= 12 and snippet in user_text:
+            problems.append("user input contains the simulator's private brief")
 
-    visible = "\n".join(entry["text"] for entry in run.visible_inputs)
-    for needle in forbidden:
-        if needle and needle in visible:
+    for needle in ("evaluation_criteria", "reward_basis", "expected_state"):
+        if needle in all_text:
             problems.append(f"visible input contains {needle!r}")
-    if "reward" in visible.lower():
+    if "reward" in all_text.lower():
         problems.append("visible input mentions reward")
     return problems

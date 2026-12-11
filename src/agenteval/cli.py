@@ -148,6 +148,15 @@ def _build_parser() -> argparse.ArgumentParser:
     ctx.add_argument("--window", type=int, default=4)
     ctx.add_argument("--out", default=None)
     ctx.add_argument("--json", action="store_true")
+
+    freeze = sub.add_parser("freeze", help="write the freeze record for the matrix")
+    freeze.add_argument("--trials", type=int, default=1)
+    freeze.add_argument("--out", default=None)
+
+    matrix = sub.add_parser("matrix", help="one row per arm plus pairings against B")
+    matrix.add_argument("--prefix", default="m4.1-dev")
+    matrix.add_argument("--arms", default="b,r,c,v,f")
+    matrix.add_argument("--write", default=None)
     return parser
 
 
@@ -724,6 +733,39 @@ def cmd_context(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_freeze(args: argparse.Namespace) -> int:
+    from .eval.freeze import write_freeze
+
+    target, data = write_freeze(args.out, trials=args.trials)
+    print(f"git head       {data['git_head']}")
+    print(f"source hash    {data['source_hash'][:16]}")
+    print(f"upstream       {data['upstream_commit'][:12]}")
+    for name, manifest in data["manifests"].items():
+        print(f"manifest {name:<8} {manifest['count']:>3} ids  {manifest['sha256'][:16]}")
+    for arm, entry in data["arms"].items():
+        print(f"arm {arm}  {entry['strategies']}  digest {entry['digest_with_dev'][:12]}")
+    print(f"planned        {data['protocol']['planned_first_round']} trials (heldout)")
+    print(f"written        {target}")
+    return 0
+
+
+def cmd_matrix(args: argparse.Namespace) -> int:
+    from .eval.matrix import build_matrix, render_matrix
+
+    arms = [item.strip() for item in args.arms.split(",") if item.strip()]
+    run_ids = {arm.upper(): f"{args.prefix}-{arm}" for arm in arms}
+    matrix = build_matrix(run_ids)
+    markdown = render_matrix(matrix)
+    print(markdown)
+    target = Path(args.write) if args.write else PROJECT_ROOT / "reports" / f"{args.prefix}-matrix.md"
+    if not target.is_absolute():
+        target = PROJECT_ROOT / target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(markdown, encoding="utf-8", newline="\n")
+    print(f"written        {target}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -752,6 +794,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_route(args)
         if args.command == "context":
             return cmd_context(args)
+        if args.command == "freeze":
+            return cmd_freeze(args)
+        if args.command == "matrix":
+            return cmd_matrix(args)
     except AgentEvalError as exc:
         print(f"error[{exc.code}]: {exc}", file=sys.stderr)
         return 2

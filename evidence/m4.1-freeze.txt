@@ -1,0 +1,13 @@
+git head       166d859416107fad086a1ac001de48f07203bbd6
+source hash    92fbf3ea5914f0ae
+upstream       f8de30c29868
+manifest dev       12 ids  ed8a14196256125e
+manifest smoke      3 ids  b0bee2b02250f7e4
+manifest heldout   20 ids  bd45a305c4052dd6
+arm B  {'routing': False, 'context': False, 'validator': False}  digest 1b26d42e371a
+arm R  {'routing': True, 'context': False, 'validator': False}  digest 8e5db2b700e4
+arm C  {'routing': False, 'context': True, 'validator': False}  digest 648c78deb233
+arm V  {'routing': False, 'context': False, 'validator': True}  digest ffe6c9f52c46
+arm F  {'routing': True, 'context': True, 'validator': True}  digest 05f5b5abba35
+planned        100 trials (heldout)
+written        C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\manifests\FREEZE.json

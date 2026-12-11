@@ -20,11 +20,22 @@ from ..messages import AssistantTurn, Message, ToolCall, ToolSpec
 class OracleModel:
     name = "oracle-replay"
 
+    WRITE_TOOLS = (
+        "cancel_pending_order",
+        "return_delivered_order_items",
+        "exchange_delivered_order_items",
+        "modify_pending_order_items",
+        "modify_pending_order_payment",
+        "modify_pending_order_address",
+        "modify_user_address",
+    )
+
     def __init__(
         self,
         actions: Sequence[Any],
         final_message: str,
         skip: Sequence[int] = (),
+        propose_before_write: bool = False,
     ) -> None:
         self.calls = [
             ToolCall(id=f"oracle-{index + 1}", name=action.name, arguments=dict(action.arguments))
@@ -34,6 +45,8 @@ class OracleModel:
         ]
         self.final_message = final_message
         self.cursor = 0
+        self.propose_before_write = propose_before_write
+        self._proposed_for: str | None = None
 
     def step(
         self,
@@ -43,6 +56,22 @@ class OracleModel:
     ) -> AssistantTurn:
         if self.cursor < len(self.calls):
             call = self.calls[self.cursor]
+            if (
+                self.propose_before_write
+                and call.name in self.WRITE_TOOLS
+                and self._proposed_for != call.id
+            ):
+                # A competent agent asks before writing. The scripted user's next
+                # line is the confirmation, which is what V checks.
+                self._proposed_for = call.id
+                entity = call.arguments.get("order_id") or call.arguments.get("user_id") or ""
+                verb = call.name.split("_")[0]
+                return AssistantTurn(
+                    content=(
+                        f"I can {verb} that for {entity}. "
+                        "The details above are correct - do you confirm?"
+                    )
+                )
             self.cursor += 1
             return AssistantTurn(tool_calls=(call,))
         return AssistantTurn(content=self.final_message)

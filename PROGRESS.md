@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**M4.1**（冻结配置并执行五组正式评测）。M0.1–M0.3、M1.1、M2.1、M2.2、M3.1–M3.3 通过；M1.2 离线通过、在线受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
+当前任务：**M4.2**（干净复现与对照交付）。M0.1–M0.3、M1.1、M2.1、M2.2、M3.1–M3.3、M4.1（离线部分）通过；M1.2／M4.1 的在线部分受阻。每次先读同目录的 `AGENTS.md`，结束前更新本页。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -13,10 +13,10 @@
 | M2.1 | 批量、续跑、离线汇总 | 待办 | — |
 | M2.2 | 开发集失败归因 | 通过 | `baseline` 退出 0：11 夹具、4 失败；分布 `environment_exception=2, premature_termination=1, rule_violation=1`；顺序 `V > R > C`。`pytest` 121 passed。`reports/baseline.md`、`evidence/m2.2-attribution.md` |
 | M3.1 | R 路由 | 通过 | `route` 退出 0：dev 117 步，K=4 召回 0.974、K=6 召回 0.991；候选规模 6.6／7.4，工具定义 token 1441／1597（全量 3085，分词器 cl100k_base）；回退率 0.009。`pytest` 158 passed。`evidence/m3.1-routing.md`、`reports/routing.json` |
-| M3.2 | C 上下文 | 通过 | `context` 退出 0：12 题 prompt token 336793→289204（0.859x）；长任务均值 −7337、短任务 −595（一题为 +29）；状态字段均带事件号与原文；`pytest` 172 passed。`evidence/m3.2-context.md`、`reports/context.json` |
+| M3.2 | C 上下文 | 通过 | `context` 退出 0：12 题 prompt token 336793→289204（0.859x）；长任务均值 −7337、短任务 −595（一题为 +29）；状态字段均带事件号与原文；`pytest` 170 passed。`evidence/m3.2-context.md`、`reports/context.json` |
 | M3.3 | V 写操作校验 | 通过 | `validate` 退出 0：六次运行中 V 关闭时 2 次未授权写入生效（审计违规 1），V 开启时全部拦下且合法确认放行；`pytest` 143 passed。`evidence/m3.3-v.md`、`docs/V-COVERAGE.md` |
-| M4.1 | 冻结与五组正式评测 | 进行中 | — |
-| M4.2 | 干净复现与对照交付 | 待办 | — |
+| M4.1 | 冻结与五组正式评测 | 部分完成 | `freeze` 退出 0（git head、5 个 arm 摘要、3 份清单哈希）；五组 dev 运行各 12 条、0 缺失；`matrix` 显示 B/R/C 12/12、V/F 11/12（task 35 因 V 比预期动作更严被拦，作为退化案例保留）；`pytest` 171 passed。**留出集未开封**，在线评测缺模型。`evidence/m4.1-matrix.md`、`reports/m4.1-dev-matrix.md` |
+| M4.2 | 干净复现与对照交付 | 进行中 | — |
 
 状态可用“待办／进行中／通过／部分完成／受阻”。修复后追加证据。下次应做什么由依赖与实际记录决定；三项 M3 的先后见 M2.2。手册里的示例命令与预期数据不能填作实测结果。
 
@@ -215,8 +215,23 @@
 | 命令 | 退出码 | 结果 |
 | --- | --- | --- |
 | `python -m agenteval context` | 0 | 336793→289204 token（0.859x）；长任务均值 −7337，短任务 −595，其中 task 39 为 +29 |
-| `python -m pytest` | 0 | 172 passed |
+| `python -m pytest` | 0 | 170 passed |
 
 状态字段：已核验用户、目标订单、已观测订单状态、用户限制、待执行动作、当前确认，每项都带 `event` 与原文引用，可回到原始轨迹核对；无证据时明确写 `unknown`／`none`，不猜。改口会清空确认并改写目标订单。
 
 口径：C 的**收益**（少忘约束）无法离线证明——没有模型就没有“遗忘”。此处只证明状态正确、可追溯、政策完整、成本可测。证据 `evidence/m3.2-context.md`、`reports/context.json`。
+
+### 2026-12-11 · M4.1 · 部分完成（机制就绪，正式实验未跑）
+
+做了什么：`configs/arms/{b,r,c,v,f}.json`（五组开关配置）、`eval/freeze.py`＋`freeze` 命令（冻结 git head、源码哈希、三份清单哈希、各 arm 摘要与计划量）、`eval/matrix.py`＋`matrix` 命令（臂表＋按 task/trial 配对比）；执行器按配置装配 R/C/V。
+
+| 命令 | 退出码 | 结果 |
+| --- | --- | --- |
+| `python -m agenteval freeze` | 0 | 5 个 arm 摘要互异；heldout 计划 100 次 |
+| `run --config configs/arms/<arm>.json --manifest manifests/dev.json --mode oracle` ×5 | 0 | 每臂 12 条、0 缺失 |
+| `python -m agenteval matrix` | 0 | B/R/C 12/12；V/F 11/12，配对 `both=11, only baseline=1` |
+| `python -m pytest` | 0 | 171 passed |
+
+唯一退化案例：task 35，预期动作里没有先读 `#W8528674` 就直接退货，V 以 `order_state_unknown` 拦下。判断：V 比评分器的预期动作更严，符合政策“动作前先查状态”，因此保留为退化而不是放宽规则。
+
+口径：脚本化重放不受候选集与上下文影响，所以 R/C 与 B 相同是**构造使然**，不能当作效果。留出集仍封存，在线评测缺模型、密钥与额度。证据 `evidence/m4.1-matrix.md`、`manifests/FREEZE.json`、`reports/m4.1-dev-matrix.md`。

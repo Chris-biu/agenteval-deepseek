@@ -214,8 +214,18 @@ class Tau2Agent(BaseAgent[list[Message]]):
                 "history_len": len(history),
                 "incoming_role": history[-1].role if history else None,
                 "incoming_tool_call_id": history[-1].tool_call_id if history else None,
+                # what the model was *given*: user and tool content, not its own words
                 "text": "\n".join(
-                    item.content or "" for item in history if item.role != "tool"
+                    item.content or "" for item in history if item.role in ("user", "tool")
+                ),
+                "user_text": "\n".join(
+                    item.content or "" for item in history if item.role == "user"
+                ),
+                "tool_text": "\n".join(
+                    item.content or "" for item in history if item.role == "tool"
+                ),
+                "assistant_text": "\n".join(
+                    item.content or "" for item in history if item.role == "assistant"
                 ),
             }
         )

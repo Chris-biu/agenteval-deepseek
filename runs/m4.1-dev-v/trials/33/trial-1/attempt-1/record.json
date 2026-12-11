@@ -1,0 +1,39 @@
+{
+  "implementation": "deepseek",
+  "run_id": "m4.1-dev-v",
+  "arm": "V",
+  "task_id": "33",
+  "trial": 1,
+  "attempt": 1,
+  "mode": "oracle",
+  "status": "completed",
+  "reward": 1.0,
+  "success": 1,
+  "termination": "user_stop",
+  "tool_calls": 6,
+  "tool_errors": 0,
+  "input_tokens": null,
+  "output_tokens": null,
+  "cost": null,
+  "currency": "CNY",
+  "latency_ms": 192,
+  "error": null,
+  "trace_path": "runs\\m4.1-dev-v\\trials\\33\\trial-1\\attempt-1\\trace.jsonl",
+  "recorded_utc": "2026-12-11T01:50:52+00:00",
+  "online_verified": false,
+  "leak_problems": [],
+  "reward_breakdown": {
+    "DB": 1.0,
+    "COMMUNICATE": 1.0
+  },
+  "strategies": {
+    "routing": false,
+    "context": false,
+    "validator": true
+  },
+  "route_steps": 0,
+  "route_fallbacks": 0,
+  "context_steps": 0,
+  "v_checked": 1,
+  "v_blocked": 0
+}

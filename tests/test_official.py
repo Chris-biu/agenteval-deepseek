@@ -88,12 +88,48 @@ def test_leak_check_catches_a_planted_answer():
         termination="user_stop",
         steps=1,
         messages=[],
-        visible_inputs=[{"step": 0, "text": f"please run {action_name}"}],
+        visible_inputs=[
+            {
+                "step": 0,
+                "text": f"please run {action_name}",
+                "user_text": f"please run {action_name}",
+                "tool_text": "",
+            }
+        ],
         tool_calls=0,
         tool_errors=0,
     )
     problems = leak_check(fake, task_id)
-    assert any("visible input contains" in problem for problem in problems)
+    assert any("expected action" in problem for problem in problems)
+
+
+def test_a_tool_result_naming_a_tool_is_not_a_leak():
+    """A refusal legitimately names the tool; that is not the answer."""
+    from agenteval.eval.official import OfficialRun
+
+    task_id = SMOKE_TASKS[0]
+    from agenteval.upstream.probe import get_task
+
+    action_name = get_task(task_id).evaluation_criteria.actions[0].name
+    fake = OfficialRun(
+        task_id=task_id,
+        reward=0.0,
+        reward_info={},
+        termination="user_stop",
+        steps=1,
+        messages=[],
+        visible_inputs=[
+            {
+                "step": 0,
+                "text": f"{action_name} was not executed: missing confirmation",
+                "user_text": "please help with my order",
+                "tool_text": f"{action_name} was not executed",
+            }
+        ],
+        tool_calls=0,
+        tool_errors=0,
+    )
+    assert leak_check(fake, task_id) == []
 
 
 def test_smoke_writes_one_record_per_task(tmp_path):
