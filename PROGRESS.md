@@ -10,7 +10,6 @@
 | M1.1 | 固定上游与清单 | 通过 | `probe --task-id 28` 退出 0：五个入口全部解析、15 个工具、政策 6699 字符、重置两次同摘要、写入后重置复原；`manifests verify` 退出 0；`pytest -q` 88 passed。`evidence/upstream.md`、`manifests/*.json` |
 | M1.2 | 三条真实冒烟 | 部分完成 | 离线：`smoke --mode oracle` 退出 0，三题官方 reward 均 1.00、0 工具错误、泄漏检查 clean；`smoke --mode silent` 三题均 0.00（对照）。在线：`smoke --mode live` 退出 2，`smoke_blocked`，缺模型 ID／密钥／额度。`evidence/m1.2-adapter-smoke.md`、`runs/m1.2-*` |
 | M2.1 | 批量、续跑、离线汇总 | 通过 | `run --limit 5` → `resume`（ran 7 skipped 5）→ 再 `resume`（ran 0 skipped 12）；删 `index.jsonl` 后报告逐字相同；损坏副本被指名。`pytest -q` 110 passed。`evidence/m2.1-batch.md`、`runs/m2.1-dev-oracle/` |
-| M2.1 | 批量、续跑、离线汇总 | 待办 | — |
 | M2.2 | 开发集失败归因 | 通过 | `baseline` 退出 0：11 夹具、4 失败；分布 `environment_exception=2, premature_termination=1, rule_violation=1`；顺序 `V > R > C`。`pytest` 121 passed。`reports/baseline.md`、`evidence/m2.2-attribution.md` |
 | M3.1 | R 路由 | 通过 | `route` 退出 0：dev 117 步，K=4 召回 0.974、K=6 召回 0.991；候选规模 6.6／7.4，工具定义 token 1441／1597（全量 3085，分词器 cl100k_base）；回退率 0.009。`pytest` 158 passed。`evidence/m3.1-routing.md`、`reports/routing.json` |
 | M3.2 | C 上下文 | 通过 | `context` 退出 0：12 题 prompt token 336793→289204（0.859x）；长任务均值 −7337、短任务 −595（一题为 +29）；状态字段均带事件号与原文；`pytest` 170 passed。`evidence/m3.2-context.md`、`reports/context.json` |
