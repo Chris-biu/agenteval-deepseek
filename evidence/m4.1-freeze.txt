@@ -1,13 +1,13 @@
-git head       166d859416107fad086a1ac001de48f07203bbd6
-source hash    92fbf3ea5914f0ae
+git head       ed40500b9353b02cfd9630485b7ad0dfd9dd7965
+source hash    72b7c1e42d28a232
 upstream       f8de30c29868
-manifest dev       12 ids  ed8a14196256125e
-manifest smoke      3 ids  b0bee2b02250f7e4
-manifest heldout   20 ids  bd45a305c4052dd6
-arm B  {'routing': False, 'context': False, 'validator': False}  digest 1b26d42e371a
-arm R  {'routing': True, 'context': False, 'validator': False}  digest 8e5db2b700e4
-arm C  {'routing': False, 'context': True, 'validator': False}  digest 648c78deb233
-arm V  {'routing': False, 'context': False, 'validator': True}  digest ffe6c9f52c46
-arm F  {'routing': True, 'context': True, 'validator': True}  digest 05f5b5abba35
+manifest dev       12 ids  01d90305049a3863
+manifest smoke      3 ids  1913d572a46e7abc
+manifest heldout   20 ids  0d3fc4bfe0c46309
+arm B  {'routing': False, 'context': False, 'validator': False}  digest 8e1bcd8fdc10
+arm R  {'routing': True, 'context': False, 'validator': False}  digest db6bceafede0
+arm C  {'routing': False, 'context': True, 'validator': False}  digest 57ec47577263
+arm V  {'routing': False, 'context': False, 'validator': True}  digest d80caaf4bf98
+arm F  {'routing': True, 'context': True, 'validator': True}  digest 9a59cde14190
 planned        100 trials (heldout)
 written        C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\manifests\FREEZE.json

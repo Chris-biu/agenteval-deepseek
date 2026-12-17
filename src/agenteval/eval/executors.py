@@ -146,6 +146,10 @@ def _user_script(task_id: str) -> list[str]:
 def make_executor(config: Config, mode: str) -> Any:
     if mode in ("oracle", "silent"):
         return OfflineExecutor(config, mode)
+    if mode == "live":
+        from .live_executor import LiveExecutor
+
+        return LiveExecutor(config)
     raise ExecutorBlocked(
         f"mode={mode!r} needs a registered model, an exported credential and a "
         "spend cap; see docs/LIVE-STATUS.md"

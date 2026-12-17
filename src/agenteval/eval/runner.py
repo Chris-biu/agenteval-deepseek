@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from ..version import UPSTREAM_COMMIT
 from .store import RunStore, TrialKey, atomic_write_text, iter_keys
 
 
@@ -39,6 +40,7 @@ class RunPlan:
     budget_max: float | None = None
     currency: str = "CNY"
     created_utc: str = ""
+    model: str | None = None
 
     def keys(self) -> list[tuple[str, int]]:
         return iter_keys(self.task_ids, self.trials)
@@ -57,6 +59,7 @@ class RunPlan:
             "budget_max": self.budget_max,
             "currency": self.currency,
             "created_utc": self.created_utc,
+            "model": self.model,
             "planned": len(self.task_ids) * self.trials,
         }
 
@@ -75,6 +78,7 @@ class RunPlan:
             budget_max=data.get("budget_max"),
             currency=data.get("currency", "CNY"),
             created_utc=data.get("created_utc", ""),
+            model=data.get("model"),
         )
 
 
@@ -171,6 +175,12 @@ def run_plan(
                 store.trace_path(key).relative_to(store.run_dir.parent.parent)
             ),
             "recorded_utc": now_utc(),
+            # provenance: a record must be comparable without the run directory
+            "upstream_commit": UPSTREAM_COMMIT,
+            "manifest_sha": plan.manifest_sha,
+            "config_digest": plan.config_digest,
+            "seed": plan.seed,
+            "model": plan.model,
             **outcome.extra,
         }
 

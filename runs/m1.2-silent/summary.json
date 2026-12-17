@@ -6,37 +6,37 @@
   "arm": "B",
   "seed": 42,
   "agenteval_version": "0.1.0",
-  "source_hash": "75861e77b3f635fe1845854032317f1788f7e542b147b8679b4b4450512a7af0",
-  "created_utc": "2026-12-10T08:16:26+00:00",
+  "source_hash": "72b7c1e42d28a232bda49802245962440fcdf41d83eb6f6e3697a86439c7ec0c",
+  "created_utc": "2026-12-11T02:18:50+00:00",
   "tasks": [
     {
-      "task_id": "28",
+      "task_id": "35",
       "reward": 0.0,
-      "termination": "TerminationReason.USER_STOP",
+      "termination": "user_stop",
       "tool_calls": 0,
       "tool_errors": 0,
       "leak_problems": [],
       "reward_breakdown": {
         "DB": 0.0,
-        "COMMUNICATE": 0.0
+        "COMMUNICATE": 1.0
       }
     },
     {
-      "task_id": "31",
+      "task_id": "41",
       "reward": 0.0,
-      "termination": "TerminationReason.USER_STOP",
+      "termination": "user_stop",
       "tool_calls": 0,
       "tool_errors": 0,
       "leak_problems": [],
       "reward_breakdown": {
         "DB": 0.0,
-        "COMMUNICATE": 0.0
+        "COMMUNICATE": 1.0
       }
     },
     {
-      "task_id": "51",
+      "task_id": "106",
       "reward": 0.0,
-      "termination": "TerminationReason.USER_STOP",
+      "termination": "user_stop",
       "tool_calls": 0,
       "tool_errors": 0,
       "leak_problems": [],

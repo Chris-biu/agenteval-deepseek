@@ -1,6 +1,6 @@
 # Baseline report
 
-Generated 2026-12-10T08:51:05+00:00 · upstream `f8de30c29868` · source `038d775d2720`
+Generated 2026-12-11T02:18:34+00:00 · upstream `f8de30c29868` · source `72b7c1e42d28`
 
 > **Status: model baseline pending.** Live runs are blocked on model id, credential and
 > spend cap (`docs/LIVE-STATUS.md`). The arm numbers below are offline plumbing runs and

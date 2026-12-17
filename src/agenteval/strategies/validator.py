@@ -94,6 +94,7 @@ class Decision:
     tool: str
     call_id: str
     missing: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
     message: str = ""
 
     def to_dict(self) -> dict[str, Any]:
@@ -102,6 +103,7 @@ class Decision:
             "tool": self.tool,
             "call_id": self.call_id,
             "missing": list(self.missing),
+            "notes": list(self.notes),
             "message": self.message,
         }
 
@@ -175,6 +177,7 @@ class WriteValidator:
         self.counters.validator_checked += 1
         entity_key, required_state = WRITE_TOOLS[call.name]
         missing: list[str] = []
+        notes: list[str] = []
 
         if call.id in self.executed_calls:
             missing.append("duplicate_call")
@@ -189,7 +192,11 @@ class WriteValidator:
             if required_state is not None:
                 observed = self.observed_status.get(entity)
                 if observed is None:
-                    missing.append("order_state_unknown")
+                    # Not a refusal: the benchmark does not require reading the
+                    # order first, and the tool itself rejects a wrong state.
+                    # Blocking here made V stricter than the task definition and
+                    # cost 6 of 12 dev tasks. It is recorded, not enforced.
+                    notes.append("order_state_unknown")
                 elif observed != required_state:
                     missing.append("order_state")
 
@@ -208,11 +215,14 @@ class WriteValidator:
                 tool=call.name,
                 call_id=call.id,
                 missing=missing,
+                notes=notes,
                 message=_explain(missing, call, entity_key),
             )
             self.counters.count_block(missing)
         else:
-            decision = Decision(allowed=True, tool=call.name, call_id=call.id)
+            decision = Decision(
+                allowed=True, tool=call.name, call_id=call.id, notes=notes
+            )
             self.counters.validator_allowed += 1
         self.decisions.append(decision)
         return decision

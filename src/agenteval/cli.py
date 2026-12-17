@@ -481,6 +481,7 @@ def _plan_for(args: argparse.Namespace, config: Any) -> Any:
         budget_max=config.budget.max_total,
         currency=config.budget.currency,
         created_utc=now_utc(),
+        model=config.agent.model,
     )
 
 
@@ -790,7 +791,12 @@ def cmd_export(args: argparse.Namespace) -> int:
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
-    from .eval.comparison import compare_tables, load_trials, render_comparison
+    from .eval.comparison import (
+        check_conditions,
+        compare_tables,
+        load_trials,
+        render_comparison,
+    )
 
     left_dir = Path(args.left)
     right_dir = Path(args.right)
@@ -798,14 +804,37 @@ def cmd_compare(args: argparse.Namespace) -> int:
         left_dir = PROJECT_ROOT / left_dir
     if not right_dir.is_absolute():
         right_dir = PROJECT_ROOT / right_dir
+
+    problems: list[str] = []
+    conditions = {}
+    for label, directory in (("left", left_dir), ("right", right_dir)):
+        summary_path = directory / "summary.json"
+        if not summary_path.exists():
+            problems.append(
+                f"{label} summary.json is missing ({summary_path}); conditions cannot be verified"
+            )
+            conditions[label] = {}
+            continue
+        conditions[label] = json.loads(summary_path.read_text(encoding="utf-8")).get(
+            "conditions", {}
+        )
+
+    if not problems:
+        problems = check_conditions(conditions["left"], conditions["right"])
+
     result = compare_tables(load_trials(left_dir), load_trials(right_dir))
-    markdown = render_comparison(result, str(left_dir.name), str(right_dir.name))
+    markdown = render_comparison(result, left_dir.name, right_dir.name, problems)
     print(markdown)
+
     target = Path(args.out) if args.out else left_dir / "paired.md"
     if not target.is_absolute():
         target = PROJECT_ROOT / target
     target.write_text(markdown, encoding="utf-8", newline="\n")
     print(f"written        {target}")
+    if problems:
+        print("verdict        NOT COMPARABLE (exit 2)")
+        return 2
+    print("verdict        comparable")
     return 0
 
 

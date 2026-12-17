@@ -1,8 +1,10 @@
 # Live model status
 
-**Blocked.** No agent model, no user-simulator model, no credential and no spend
-cap are registered. Every live acceptance item therefore stays "online not
-verified"; nothing in this repository claims a real-model result.
+**Blocked on configuration, not on code.** No agent model, no user-simulator
+model, no credential and no spend cap are registered. The live chain itself is
+built and has been exercised end to end against a local OpenAI-compatible stub —
+see `evidence/m1.2-adapter-smoke.md` §"The live chain". Nothing in this repository
+claims a real-model result.
 
 ## What is missing, exactly
 
@@ -11,48 +13,51 @@ verified"; nothing in this repository claims a real-model result.
 | `models.agent.model` | the agent under test | unset |
 | `models.user.model` | the user simulator | unset |
 | credential variable, exported | either role | unset (only the name is configured) |
-| `budget.max_total` + `budget.price_source` | any paid call | unset |
-| model version / date stamp | the report | unset |
+| `budget.max_total` | any paid call | unset |
+| `budget.price_source` | reporting cost | unset |
+| price per token | computing cost | not wired: `cost` stays `None`, never 0 |
 
 `configs/live.example.json` shows the shape; `python -m agenteval doctor --config
 configs/live.example.json` prints every missing field in one message and exits 1.
 
-## What is already built and proven offline
+## What is already built and proven
 
-- `adapters/tau2.py` presents any decision model as an upstream `BaseAgent`, and
-  a fixed script as an upstream `BaseUser`.
-- `eval/official.py` runs one task through the real `Orchestrator` and the real
-  `evaluate_simulation`, and returns the official reward, the reward breakdown
-  and the termination reason.
-- Proven with an oracle replay (reward 1.00 on the three smoke tasks) and a
-  silent agent (reward 0.00 on the same tasks), see
-  `evidence/m1.2-adapter-smoke.md`.
-- `agent/live.py` implements the same single-step interface over litellm. It has
-  **not been executed** against a provider.
+| Piece | Where | Proof |
+| --- | --- | --- |
+| Agent model client | `agent/live.py` (`LiteLLMModel`) | exercised against the stub |
+| Upstream user simulator wiring | `eval/live_executor.py` (`UserSimulator`) | exercised against the stub |
+| Batch executor for `--mode live` | `eval/executors.py` → `LiveExecutor` | `test_a_batch_run_in_live_mode_records_online_verified` |
+| `smoke --mode live` | `eval/smoke.py` | `test_smoke_live_runs_through_the_cli` |
+| Readiness gate | `LiveExecutor.__init__` | names the missing role/credential/cap |
+| Leak check on the sent prompt | `eval/official.py` | `test_a_grading_field_in_assistant_history_is_caught` |
+
+The stub answers two request shapes by inspecting the system prompt: the agent
+(policy text) and the user simulator (its own instructions). The tests assert
+that both endpoints were called, that the tool catalogue was sent, that tools
+executed, that the official grader returned a score, and that the record carries
+`online_verified: true` with token counts.
 
 ## The exact commands, once credentials exist
 
 ```powershell
-# 1. fill in models, key variable names and a spend cap
 Copy-Item configs/live.example.json configs/live.json
-# 2. export the key (the value is never read by the config, only by litellm)
+# fill in: both model ids, the credential variable names, budget.max_total,
+#          budget.price_source (where the per-token price comes from)
 $env:DEEPSEEK_API_KEY = "..."
-# 3. confirm readiness before spending anything
 .venv/Scripts/python.exe -m agenteval doctor --config configs/live.json
-# 4. three smoke tasks, one trial each
 .venv/Scripts/python.exe -m agenteval smoke --mode live --config configs/live.json --run-id m1.2-live
+.venv/Scripts/python.exe -m agenteval run --config configs/arms/b.json --manifest manifests/heldout.json --run-id m4.1-heldout-b --mode live
 ```
 
-`smoke --mode live` currently raises `smoke_blocked` after checking readiness:
-the user-simulator wiring (`tau2.user.user_simulator.UserSimulator` with the user
-model) and the paid run are the two remaining steps, both of which need the
-credentials above. This is deliberate — a half-wired simulator would produce
-numbers that look real but are not.
+`run --mode live` accepts the same five arm configs; the only difference from the
+offline runs is `--mode live` and the config profile.
 
 ## What the live run must record
 
 Per the plan: model id and version, call date, parameters, initial-state digest,
 event sequence, official raw reward, termination reason, per-role token usage and
-cost, and one captured public input checked for leakage. `OfficialRun` already
-carries all of it except token usage and cost, which `LiteLLMModel.usage`
-accumulates per call and which the batch runner (M2.1) will attach per trial.
+cost, and one captured public input checked for leakage. `LiveExecutor` records
+the first seven and the token counts; **cost is `None` until a price source is
+wired**, and the report prints `unknown` rather than 0. The initial-state digest
+is constant for this domain (all 114 tasks start from the same database, see
+`evidence/upstream.md`).

@@ -1,65 +1,65 @@
 {
   "kind": "agenteval.freeze",
-  "created_utc": "2026-12-11T01:52:15+00:00",
+  "created_utc": "2026-12-11T02:18:55+00:00",
   "agenteval_version": "0.1.0",
-  "source_hash": "92fbf3ea5914f0ae29142fd6c604e45a991815effe99e8f7a7e5a24f07ab8ab9",
-  "git_head": "166d859416107fad086a1ac001de48f07203bbd6",
+  "source_hash": "72b7c1e42d28a232bda49802245962440fcdf41d83eb6f6e3697a86439c7ec0c",
+  "git_head": "ed40500b9353b02cfd9630485b7ad0dfd9dd7965",
   "upstream_commit": "f8de30c298689cbe0117d76a378e7315a17e5bd8",
   "manifests": {
     "dev": {
       "path": "manifests\\dev.json",
       "count": 12,
-      "sha256": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
+      "sha256": "01d90305049a3863f7be0163bde894913ea8fa1d3da9e0e652bf45d9e82ff810",
       "task_ids": [
-        "2",
-        "5",
-        "19",
-        "28",
-        "31",
-        "32",
-        "33",
+        "21",
+        "29",
+        "34",
         "35",
-        "39",
-        "43",
-        "45",
-        "51"
+        "41",
+        "47",
+        "59",
+        "60",
+        "81",
+        "84",
+        "98",
+        "106"
       ]
     },
     "smoke": {
       "path": "manifests\\smoke.json",
       "count": 3,
-      "sha256": "b0bee2b02250f7e4489d2e6d095c0da1c4ba365567978ae0be19f6b8166f6c28",
+      "sha256": "1913d572a46e7abcec535f1c1084a67fc55f97cdb40302676dd969a2996750f6",
       "task_ids": [
-        "28",
-        "31",
-        "51"
+        "35",
+        "41",
+        "106"
       ]
     },
     "heldout": {
       "path": "manifests\\heldout.json",
       "count": 20,
-      "sha256": "bd45a305c4052dd6e8a853483298d2d5ec6ef0b988010e2cef9098c85b0c8ed5",
+      "sha256": "0d3fc4bfe0c463098b4250d54872df3570f30320759193cb4a99ae6962ca15f6",
       "task_ids": [
-        "10",
-        "23",
-        "44",
-        "61",
-        "64",
-        "73",
+        "0",
+        "6",
+        "17",
+        "24",
+        "36",
+        "38",
+        "49",
+        "50",
         "76",
-        "81",
+        "78",
+        "79",
         "82",
         "83",
-        "84",
-        "87",
-        "88",
         "89",
-        "90",
+        "91",
         "92",
-        "108",
-        "109",
-        "110",
-        "113"
+        "97",
+        "100",
+        "104",
+        "109"
       ]
     }
   },
@@ -79,7 +79,7 @@
       "context": {
         "window": 4
       },
-      "digest_with_dev": "1b26d42e371a84abcaf15205c49f2f3c58d7d1412ed17e3bd4b92c03fdc42807"
+      "digest_with_dev": "8e1bcd8fdc1097e3af827b1e33f774a51cdb8e0b68a4ecb9f370e31751cede27"
     },
     "R": {
       "config": "configs\\arms\\r.json",
@@ -96,7 +96,7 @@
       "context": {
         "window": 4
       },
-      "digest_with_dev": "8e5db2b700e4d0ce93e81c249572c99bd9ba119166e6ae6a9b783f084c6fc59c"
+      "digest_with_dev": "db6bceafede09d74bbc1452a997a07110a9a4566cafd5a607e2a808fba3fe982"
     },
     "C": {
       "config": "configs\\arms\\c.json",
@@ -113,7 +113,7 @@
       "context": {
         "window": 4
       },
-      "digest_with_dev": "648c78deb233d271af6e11c080526b59777c76cbc608c62dc915e38af6e1f181"
+      "digest_with_dev": "57ec475772638a4fefb4c20252cf15324f2c2fd6e569aa3959b7f07d0699aff8"
     },
     "V": {
       "config": "configs\\arms\\v.json",
@@ -130,7 +130,7 @@
       "context": {
         "window": 4
       },
-      "digest_with_dev": "ffe6c9f52c46baf2e5d83a61b14a39e31857dfb09edf52852bf03828ac607cd2"
+      "digest_with_dev": "d80caaf4bf984d5ff61b435bd90584b30222341963e6e6f2b2a3118c00ecaf7b"
     },
     "F": {
       "config": "configs\\arms\\f.json",
@@ -147,7 +147,7 @@
       "context": {
         "window": 4
       },
-      "digest_with_dev": "05f5b5abba359aaa11af91bc2bc533cac0c6f4e3433a3a0560f97f83313ed021"
+      "digest_with_dev": "9a59cde14190e404d1772fc7ddb7ee24d3cdd0172687cc677e014c4c299a17c2"
     }
   },
   "protocol": {

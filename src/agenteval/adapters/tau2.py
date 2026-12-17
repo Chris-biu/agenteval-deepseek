@@ -246,6 +246,20 @@ class Tau2Agent(BaseAgent[list[Message]]):
                     "policy_chars": len(model_policy),
                 }
             )
+        # Recorded after the window is chosen: this is the text the model really
+        # saw, including its own earlier turns.
+        sent_text = model_policy + "\n" + "\n".join(
+            item.content or "" for item in model_history
+        )
+        self.seen_inputs[-1].update(
+            {
+                "sent_messages": len(model_history),
+                "sent_text": sent_text,
+                "sent_user_text": "\n".join(
+                    item.content or "" for item in model_history if item.role == "user"
+                ),
+            }
+        )
         if self.measure_tokens:
             self.prompt_tokens.append(self._count_tokens(model_history, model_policy))
         turn = self.model.step(tuple(model_history), model_policy, visible_tools)

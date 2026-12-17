@@ -146,3 +146,281 @@ def test_a_missing_column_is_rejected(tmp_path):
     path.write_text("implementation,run_id\nx,y\n", encoding="utf-8")
     with pytest.raises(ComparisonError, match="missing columns"):
         load_trials(path)
+
+
+# -- condition validation -----------------------------------------------------
+
+
+def _write_export(directory: Path, manifest_sha: str, rows: list[dict], seed: str = "42") -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / "trials.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(COLUMNS), lineterminator="\n")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({key: ("" if value is None else value) for key, value in row.items()})
+    (directory / "summary.json").write_text(
+        json.dumps(
+            {
+                "implementation": rows[0]["implementation"],
+                "rows": len(rows),
+                "conditions": {
+                    "upstream_commits": ["f8de30c298689cbe0117d76a378e7315a17e5bd8"],
+                    "manifest_shas": [manifest_sha],
+                    "seeds": [seed],
+                    "models": [],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    return directory
+
+
+def test_check_conditions_lists_each_mismatch():
+    from agenteval.eval.comparison import check_conditions
+
+    left = {
+        "upstream_commits": ["aaa"],
+        "manifest_shas": ["m1"],
+        "seeds": ["42"],
+        "models": ["x"],
+    }
+    right = {
+        "upstream_commits": ["bbb"],
+        "manifest_shas": ["m2"],
+        "seeds": ["42"],
+        "models": ["x"],
+    }
+    problems = check_conditions(left, right)
+    assert any("upstream commit differs" in problem for problem in problems)
+    assert any("task list hash differs" in problem for problem in problems)
+    assert not any("seed" in problem for problem in problems)
+
+
+def test_check_conditions_reports_a_missing_field():
+    from agenteval.eval.comparison import check_conditions
+
+    problems = check_conditions({"seeds": ["42"]}, {"seeds": ["42"], "manifest_shas": ["m"]})
+    assert any("task list hash is missing" in problem for problem in problems)
+
+
+def test_compare_exits_two_when_the_task_lists_differ(tmp_path):
+    """The exact case reported: same trials, different manifest hash."""
+    left = _write_export(
+        tmp_path / "left",
+        "a" * 64,
+        [_row("deepseek", "B", "T1", 1, "completed", 1)],
+    )
+    right = _write_export(
+        tmp_path / "right",
+        "b" * 64,
+        [_row("owner", "B", "T1", 1, "completed", 1)],
+    )
+
+    proc = _compare(left, right)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert "NOT COMPARABLE" in proc.stdout
+    assert "task list hash differs" in proc.stdout
+    assert "verdict        NOT COMPARABLE" in proc.stdout
+
+
+def test_compare_exits_zero_when_conditions_match(tmp_path):
+    rows_left = [_row("deepseek", "B", "T1", 1, "completed", 1)]
+    rows_right = [_row("owner", "B", "T1", 1, "completed", 1)]
+    left = _write_export(tmp_path / "left", "c" * 64, rows_left)
+    right = _write_export(tmp_path / "right", "c" * 64, rows_right)
+
+    proc = _compare(left, right)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "verdict        comparable" in proc.stdout
+    assert "NOT COMPARABLE" not in proc.stdout
+
+
+def test_compare_exits_two_when_a_summary_is_missing(tmp_path):
+    left = _write_export(tmp_path / "left", "d" * 64, [_row("deepseek", "B", "T1", 1, "completed", 1)])
+    right = tmp_path / "right"
+    right.mkdir()
+    with (right / "trials.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(COLUMNS), lineterminator="\n")
+        writer.writeheader()
+        writer.writerow({key: "" for key in COLUMNS} | {"task_id": "T1", "trial": 1,
+                                                       "status": "completed", "arm": "B",
+                                                       "implementation": "owner"})
+
+    proc = _compare(left, right)
+    assert proc.returncode == 2
+    assert "summary.json is missing" in proc.stdout
+
+
+def test_compare_exits_two_when_the_seed_differs(tmp_path):
+    rows = [_row("deepseek", "B", "T1", 1, "completed", 1)]
+    left = _write_export(tmp_path / "left", "e" * 64, rows, seed="42")
+    right = _write_export(tmp_path / "right", "e" * 64, rows, seed="7")
+    proc = _compare(left, right)
+    assert proc.returncode == 2
+    assert "seed differs" in proc.stdout
+
+
+def _compare(left: Path, right: Path):
+    import subprocess
+    import sys
+
+    from agenteval.version import PROJECT_ROOT
+
+    return subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "agenteval",
+            "compare",
+            "--left",
+            str(left),
+            "--right",
+            str(right),
+            "--out",
+            str(left / "paired.md"),
+        ],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+
+# -- condition validation -----------------------------------------------------
+
+
+def _write_export(directory: Path, manifest_sha: str, rows: list[dict], seed: str = "42") -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    with (directory / "trials.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(COLUMNS), lineterminator="\n")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({key: ("" if value is None else value) for key, value in row.items()})
+    (directory / "summary.json").write_text(
+        json.dumps(
+            {
+                "implementation": rows[0]["implementation"],
+                "rows": len(rows),
+                "conditions": {
+                    "upstream_commits": ["f8de30c298689cbe0117d76a378e7315a17e5bd8"],
+                    "manifest_shas": [manifest_sha],
+                    "seeds": [seed],
+                    "models": [],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    return directory
+
+
+def test_check_conditions_lists_each_mismatch():
+    from agenteval.eval.comparison import check_conditions
+
+    left = {
+        "upstream_commits": ["aaa"],
+        "manifest_shas": ["m1"],
+        "seeds": ["42"],
+        "models": ["x"],
+    }
+    right = {
+        "upstream_commits": ["bbb"],
+        "manifest_shas": ["m2"],
+        "seeds": ["42"],
+        "models": ["x"],
+    }
+    problems = check_conditions(left, right)
+    assert any("upstream commit differs" in problem for problem in problems)
+    assert any("task list hash differs" in problem for problem in problems)
+    assert not any("seed" in problem for problem in problems)
+
+
+def test_check_conditions_reports_a_missing_field():
+    from agenteval.eval.comparison import check_conditions
+
+    problems = check_conditions({"seeds": ["42"]}, {"seeds": ["42"], "manifest_shas": ["m"]})
+    assert any("task list hash is missing" in problem for problem in problems)
+
+
+def test_compare_exits_two_when_the_task_lists_differ(tmp_path):
+    """The exact case reported: same trials, different manifest hash."""
+    left = _write_export(
+        tmp_path / "left",
+        "a" * 64,
+        [_row("deepseek", "B", "T1", 1, "completed", 1)],
+    )
+    right = _write_export(
+        tmp_path / "right",
+        "b" * 64,
+        [_row("owner", "B", "T1", 1, "completed", 1)],
+    )
+
+    proc = _compare(left, right)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert "NOT COMPARABLE" in proc.stdout
+    assert "task list hash differs" in proc.stdout
+    assert "verdict        NOT COMPARABLE" in proc.stdout
+
+
+def test_compare_exits_zero_when_conditions_match(tmp_path):
+    rows_left = [_row("deepseek", "B", "T1", 1, "completed", 1)]
+    rows_right = [_row("owner", "B", "T1", 1, "completed", 1)]
+    left = _write_export(tmp_path / "left", "c" * 64, rows_left)
+    right = _write_export(tmp_path / "right", "c" * 64, rows_right)
+
+    proc = _compare(left, right)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "verdict        comparable" in proc.stdout
+    assert "NOT COMPARABLE" not in proc.stdout
+
+
+def test_compare_exits_two_when_a_summary_is_missing(tmp_path):
+    left = _write_export(tmp_path / "left", "d" * 64, [_row("deepseek", "B", "T1", 1, "completed", 1)])
+    right = tmp_path / "right"
+    right.mkdir()
+    with (right / "trials.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(COLUMNS), lineterminator="\n")
+        writer.writeheader()
+        writer.writerow({key: "" for key in COLUMNS} | {"task_id": "T1", "trial": 1,
+                                                       "status": "completed", "arm": "B",
+                                                       "implementation": "owner"})
+
+    proc = _compare(left, right)
+    assert proc.returncode == 2
+    assert "summary.json is missing" in proc.stdout
+
+
+def test_compare_exits_two_when_the_seed_differs(tmp_path):
+    rows = [_row("deepseek", "B", "T1", 1, "completed", 1)]
+    left = _write_export(tmp_path / "left", "e" * 64, rows, seed="42")
+    right = _write_export(tmp_path / "right", "e" * 64, rows, seed="7")
+    proc = _compare(left, right)
+    assert proc.returncode == 2
+    assert "seed differs" in proc.stdout
+
+
+def _compare(left: Path, right: Path):
+    import subprocess
+    import sys
+
+    from agenteval.version import PROJECT_ROOT
+
+    return subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "agenteval",
+            "compare",
+            "--left",
+            str(left),
+            "--right",
+            str(right),
+            "--out",
+            str(left / "paired.md"),
+        ],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )

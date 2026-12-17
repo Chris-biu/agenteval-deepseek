@@ -5,21 +5,22 @@
   "domain": "retail",
   "task_set": "retail",
   "split": "project-self-split",
+  "selection_basis": "task ids only; no task content and no evaluation criteria",
   "seed": 42,
   "upstream_commit": "f8de30c298689cbe0117d76a378e7315a17e5bd8",
   "task_ids": [
-    "2",
-    "5",
-    "19",
-    "28",
-    "31",
-    "32",
-    "33",
+    "21",
+    "29",
+    "34",
     "35",
-    "39",
-    "43",
-    "45",
-    "51"
+    "41",
+    "47",
+    "59",
+    "60",
+    "81",
+    "84",
+    "98",
+    "106"
   ],
   "count": 12
 }

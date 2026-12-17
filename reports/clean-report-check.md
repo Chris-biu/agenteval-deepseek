@@ -18,15 +18,15 @@ Arm **B**, mode **oracle**, 1 trial(s) per task, online verified: **no**
 
 | Task | Trial | Status | Reward | Termination | Tool calls | Error |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2 | 1 | completed | 1.00 | user_stop | 11 |  |
-| 5 | 1 | completed | 1.00 | user_stop | 5 |  |
-| 19 | 1 | completed | 1.00 | user_stop | 7 |  |
-| 28 | 1 | completed | 1.00 | user_stop | 11 |  |
-| 31 | 1 | completed | 1.00 | user_stop | 12 |  |
-| 32 | 1 | completed | 1.00 | user_stop | 13 |  |
-| 33 | 1 | completed | 1.00 | user_stop | 6 |  |
+| 21 | 1 | completed | 1.00 | user_stop | 12 |  |
+| 29 | 1 | completed | 1.00 | user_stop | 6 |  |
+| 34 | 1 | completed | 1.00 | user_stop | 6 |  |
 | 35 | 1 | completed | 1.00 | user_stop | 7 |  |
-| 39 | 1 | completed | 1.00 | user_stop | 5 |  |
-| 43 | 1 | completed | 1.00 | user_stop | 5 |  |
-| 45 | 1 | completed | 1.00 | user_stop | 5 |  |
-| 51 | 1 | completed | 1.00 | user_stop | 6 |  |
+| 41 | 1 | completed | 1.00 | user_stop | 10 |  |
+| 47 | 1 | completed | 1.00 | user_stop | 7 |  |
+| 59 | 1 | completed | 1.00 | user_stop | 6 |  |
+| 60 | 1 | completed | 1.00 | user_stop | 4 |  |
+| 81 | 1 | completed | 1.00 | user_stop | 2 |  |
+| 84 | 1 | completed | 1.00 | user_stop | 1 |  |
+| 98 | 1 | completed | 1.00 | user_stop | 3 |  |
+| 106 | 1 | completed | 1.00 | user_stop | 1 |  |

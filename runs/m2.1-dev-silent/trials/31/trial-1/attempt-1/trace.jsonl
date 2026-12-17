@@ -1,6 +1,0 @@
-{"role": "assistant", "content": "Hi! How can I help you today?", "tool_calls": null, "turn_idx": 0, "timestamp": "2026-12-10T16:47:45.794664", "cost": 0.0, "usage": null}
-{"role": "user", "content": "I need some help with my orders, please.", "tool_calls": null, "turn_idx": 1, "timestamp": "2026-12-10T16:47:45.794690", "cost": null, "usage": null}
-{"role": "assistant", "content": "Hello, how can I help you today?", "tool_calls": null, "turn_idx": 2, "timestamp": "2026-12-10T16:47:45.794719", "cost": null, "usage": null}
-{"role": "user", "content": "Thanks, that is all.", "tool_calls": null, "turn_idx": 3, "timestamp": "2026-12-10T16:47:45.794727", "cost": null, "usage": null}
-{"role": "assistant", "content": "Hello, how can I help you today?", "tool_calls": null, "turn_idx": 4, "timestamp": "2026-12-10T16:47:45.794738", "cost": null, "usage": null}
-{"role": "user", "content": "###STOP###", "tool_calls": null, "turn_idx": 5, "timestamp": "2026-12-10T16:47:45.794744", "cost": null, "usage": null}

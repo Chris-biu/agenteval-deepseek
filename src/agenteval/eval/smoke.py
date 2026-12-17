@@ -86,19 +86,12 @@ def run_smoke(
     if mode not in MODES:
         raise SmokeBlocked(f"mode must be one of {MODES}")
     if mode == "live":
-        readiness = config.model_readiness()
-        if not config.is_live:
-            raise SmokeBlocked(
-                "live smoke needs profile=live with model ids, an exported "
-                "credential and a spend cap; the offline profile cannot call a model"
-            )
-        if not all(readiness[role]["ready"] for role in ("agent", "user")):
-            raise SmokeBlocked(f"live smoke is not ready: {json.dumps(readiness)}")
-        raise SmokeBlocked(
-            "live smoke is implemented as far as the adapter; the user-simulator "
-            "wiring and the paid run are pending owner-supplied credentials (see "
-            "docs/LIVE-STATUS.md)"
-        )
+        from .executors import make_executor
+
+        try:
+            make_executor(config, "live")
+        except Exception as exc:
+            raise SmokeBlocked(str(exc)) from exc
 
     run = run_id or f"smoke-{mode}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
     run_dir = Path(out_dir) if out_dir else PROJECT_ROOT / "runs" / run
@@ -107,19 +100,47 @@ def run_smoke(
     run_dir.mkdir(parents=True, exist_ok=True)
 
     records: list[dict[str, Any]] = []
+    executor = None
+    if mode == "live":
+        from .executors import make_executor
+
+        executor = make_executor(config, "live")
+
     for task_id in task_ids:
-        model = _oracle_for(task_id) if mode == "oracle" else SilentModel()
-        script = ["I need some help with my orders, please.", "Thanks, that is all."]
-        result: OfficialRun = run_official_episode(task_id, model, script, seed=config.seed)
-        problems = leak_check(result, task_id)
-        record = {
-            **result.summary(),
-            "mode": mode,
-            "online_verified": False,
-            "leak_problems": problems,
-            "visible_inputs": result.visible_inputs,
-            "messages": result.messages,
-        }
+        if executor is not None:
+            outcome = executor(task_id, 1)
+            record = {
+                "task_id": task_id,
+                "reward": outcome.reward,
+                "termination": outcome.termination,
+                "tool_calls": outcome.tool_calls,
+                "tool_errors": outcome.tool_errors,
+                "status": outcome.status,
+                "error": outcome.error,
+                "input_tokens": outcome.input_tokens,
+                "output_tokens": outcome.output_tokens,
+                "cost": outcome.cost,
+                "latency_ms": outcome.latency_ms,
+                "reward_info": outcome.extra.get("reward_breakdown") or {},
+                "leak_problems": outcome.extra.get("leak_problems", []),
+                "visible_inputs": outcome.extra.get("visible_inputs", []),
+                "messages": outcome.events,
+                "mode": mode,
+                "online_verified": True,
+            }
+        else:
+            model = _oracle_for(task_id) if mode == "oracle" else SilentModel()
+            script = ["I need some help with my orders, please.", "Thanks, that is all."]
+            result: OfficialRun = run_official_episode(task_id, model, script, seed=config.seed)
+            problems = leak_check(result, task_id)
+            record = {
+                **result.summary(),
+                "mode": mode,
+                "online_verified": False,
+                "leak_problems": problems,
+                "visible_inputs": result.visible_inputs,
+                "messages": result.messages,
+            }
         (run_dir / f"task-{task_id}.json").write_text(
             json.dumps(record, indent=2, ensure_ascii=False, default=str),
             encoding="utf-8",
@@ -129,7 +150,7 @@ def run_smoke(
     summary = {
         "run_id": run,
         "mode": mode,
-        "online_verified": False,
+        "online_verified": mode == "live",
         "profile": config.profile,
         "arm": config.arm,
         "seed": config.seed,
@@ -153,5 +174,9 @@ def run_smoke(
         json.dumps(summary, indent=2, ensure_ascii=False, default=str), encoding="utf-8"
     )
     return SmokeOutcome(
-        run_id=run, run_dir=run_dir, mode=mode, records=records, online_verified=False
+        run_id=run,
+        run_dir=run_dir,
+        mode=mode,
+        records=records,
+        online_verified=mode == "live",
     )

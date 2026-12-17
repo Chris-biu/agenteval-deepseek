@@ -83,6 +83,13 @@ def load_task_refs(tasks_path: str | Path) -> list[TaskRef]:
 
 
 def _group_order(refs: Sequence[TaskRef]) -> list[tuple[str, list[str]]]:
+    """Group tasks by template signature.
+
+    Kept for the disclosure analysis only. It is **not** used to select tasks:
+    the signature is derived from ``evaluation_criteria.actions``, which is
+    grading reference data, and the plan forbids using answer data to choose the
+    task list.
+    """
     groups: dict[str, list[str]] = {}
     for ref in refs:
         groups.setdefault(ref.group, []).append(ref.task_id)
@@ -93,27 +100,6 @@ def _group_order(refs: Sequence[TaskRef]) -> list[tuple[str, list[str]]]:
     return ordered
 
 
-def _take(
-    groups: list[tuple[str, list[str]]],
-    target: int,
-    used: set[str],
-) -> list[str]:
-    picked: list[str] = []
-    for key, ids in groups:
-        if key in used:
-            continue
-        if len(picked) + len(ids) <= target:
-            used.add(key)
-            picked.extend(ids)
-            if len(picked) == target:
-                break
-    if len(picked) != target:
-        raise ManifestError(
-            f"cannot fill a pool of {target} from whole groups; got {len(picked)}"
-        )
-    return sorted(picked, key=_id_key)
-
-
 def build_split(
     refs: Sequence[TaskRef],
     seed: int = SEED,
@@ -121,18 +107,63 @@ def build_split(
     heldout_size: int = HELDOUT_SIZE,
     smoke_size: int = SMOKE_SIZE,
 ) -> dict[str, list[str]]:
-    """Return {'dev': [...], 'smoke': [...], 'heldout': [...]}."""
-    groups = _group_order(refs)
-    used: set[str] = set()
-    dev = _take(groups, dev_size, used)
-    heldout = _take(groups, heldout_size, used)
+    """Return {'dev': [...], 'smoke': [...], 'heldout': [...]}.
+
+    Selection uses **task ids only**. Nothing derived from task content - and in
+    particular nothing derived from ``evaluation_criteria`` - takes part, because
+    the only per-task metadata this upstream version carries that could group
+    templates is the expected-action list, which is the answer.
+
+    The consequence is that template variants can straddle dev and held-out. That
+    is measured and disclosed by :func:`template_overlap`; it is never used to
+    steer the selection.
+    """
+    ids = sorted((ref.task_id for ref in refs), key=_id_key)
+    if dev_size + heldout_size > len(ids):
+        raise ManifestError(
+            f"cannot draw {dev_size}+{heldout_size} tasks from {len(ids)}"
+        )
+
+    dev = sorted(
+        random.Random(f"{seed}:dev").sample(ids, dev_size), key=_id_key
+    )
+    remaining = [task_id for task_id in ids if task_id not in set(dev)]
+    heldout = sorted(
+        random.Random(f"{seed}:heldout").sample(remaining, heldout_size), key=_id_key
+    )
     if smoke_size > len(dev):
         raise ManifestError("smoke must be drawn from dev")
     smoke = sorted(
-        random.Random(f"{seed}:smoke").sample(sorted(dev, key=_id_key), smoke_size),
-        key=_id_key,
+        random.Random(f"{seed}:smoke").sample(dev, smoke_size), key=_id_key
     )
     return {DEV: dev, SMOKE: smoke, HELDOUT: heldout}
+
+
+def template_overlap(
+    refs: Sequence[TaskRef], dev_ids: Sequence[str], heldout_ids: Sequence[str]
+) -> dict[str, Any]:
+    """How many held-out tasks share a template signature with a dev task.
+
+    Disclosure only. It exists so the report can state the contamination the
+    id-only selection allows, instead of hiding it or silently fixing it with
+    answer data.
+    """
+    group_of = {ref.task_id: ref.group for ref in refs}
+    dev_groups = {group_of[task_id] for task_id in dev_ids if task_id in group_of}
+    shared = [
+        task_id
+        for task_id in heldout_ids
+        if task_id in group_of and group_of[task_id] in dev_groups
+    ]
+    return {
+        "heldout_tasks": len(heldout_ids),
+        "heldout_sharing_a_dev_template": len(shared),
+        "shared_task_ids": sorted(shared, key=_id_key),
+        "note": (
+            "computed from evaluation_criteria.actions for disclosure only; "
+            "the selection itself used task ids only"
+        ),
+    }
 
 
 def manifest_document(
@@ -149,6 +180,7 @@ def manifest_document(
         "domain": domain,
         "task_set": domain,
         "split": SPLIT_LABEL,
+        "selection_basis": "task ids only; no task content and no evaluation criteria",
         "seed": seed,
         "upstream_commit": UPSTREAM_COMMIT,
         "task_ids": ordered,

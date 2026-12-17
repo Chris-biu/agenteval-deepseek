@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**无（手册十二项已完成离线部分）**。M0.1–M0.3、M1.1、M2.1、M2.2、M3.1–M3.3、M4.2 通过；M1.2、M4.1 为部分完成，缺口全部是同一件事：未登记模型与额度。下一步取决于负责人是否提供模型／密钥／额度。
+当前任务：**等待负责人确认公共清单与预算**。离线部分全部完成；M1.2、M4.1、M4.2 为部分完成，缺口是未登记模型／密钥／额度。验收反馈的三项返工已完成（见 2026-12-11 记录）。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -8,14 +8,14 @@
 | M0.2 | 离线多轮工具调用 | 通过 | `demo --offline --run-id m0.2-demo` 退出 0，`user_stop turns=10 tool_calls=5 writes=1`；`pytest -q` 51 passed。`evidence/m0.2-offline-loop.md`、`runs/m0.2-demo/` |
 | M0.3 | 假成功与超时恢复 | 通过 | 11 个夹具：7 PASS／4 FAIL，失败原因分别为 `claimed_success_without_write`、`status_mismatch`、`write_result_pending_verification`、`termination:max_turns`；`pytest -q` 63 passed。`evidence/m0.3-faults-recovery.md`、`runs/m0.3-*` |
 | M1.1 | 固定上游与清单 | 通过 | `probe --task-id 28` 退出 0：五个入口全部解析、15 个工具、政策 6699 字符、重置两次同摘要、写入后重置复原；`manifests verify` 退出 0；`pytest -q` 88 passed。`evidence/upstream.md`、`manifests/*.json` |
-| M1.2 | 三条真实冒烟 | 部分完成 | 离线：`smoke --mode oracle` 退出 0，三题官方 reward 均 1.00、0 工具错误、泄漏检查 clean；`smoke --mode silent` 三题均 0.00（对照）。在线：`smoke --mode live` 退出 2，`smoke_blocked`，缺模型 ID／密钥／额度。`evidence/m1.2-adapter-smoke.md`、`runs/m1.2-*` |
+| M1.2 | 三条真实冒烟 | 部分完成 | 离线：`smoke --mode oracle` 三题 reward 1.00、leak clean；`silent` 三题 0.00。在线链路已建成并用替身跑通：`pytest tests/test_live_chain.py` 10 passed（agent 模型→用户模拟器→工具→官方评分→记录，`online_verified: true`）；真实付费调用仍缺模型／密钥／额度。`evidence/m1.2-adapter-smoke.md`、`docs/LIVE-STATUS.md` |
 | M2.1 | 批量、续跑、离线汇总 | 通过 | `run --limit 5` → `resume`（ran 7 skipped 5）→ 再 `resume`（ran 0 skipped 12）；删 `index.jsonl` 后报告逐字相同；损坏副本被指名。`pytest -q` 110 passed。`evidence/m2.1-batch.md`、`runs/m2.1-dev-oracle/` |
 | M2.2 | 开发集失败归因 | 通过 | `baseline` 退出 0：11 夹具、4 失败；分布 `environment_exception=2, premature_termination=1, rule_violation=1`；顺序 `V > R > C`。`pytest` 121 passed。`reports/baseline.md`、`evidence/m2.2-attribution.md` |
 | M3.1 | R 路由 | 通过 | `route` 退出 0：dev 117 步，K=4 召回 0.974、K=6 召回 0.991；候选规模 6.6／7.4，工具定义 token 1441／1597（全量 3085，分词器 cl100k_base）；回退率 0.009。`pytest` 158 passed。`evidence/m3.1-routing.md`、`reports/routing.json` |
 | M3.2 | C 上下文 | 通过 | `context` 退出 0：12 题 prompt token 336793→289204（0.859x）；长任务均值 −7337、短任务 −595（一题为 +29）；状态字段均带事件号与原文；`pytest` 170 passed。`evidence/m3.2-context.md`、`reports/context.json` |
 | M3.3 | V 写操作校验 | 通过 | `validate` 退出 0：六次运行中 V 关闭时 2 次未授权写入生效（审计违规 1），V 开启时全部拦下且合法确认放行；`pytest` 143 passed。`evidence/m3.3-v.md`、`docs/V-COVERAGE.md` |
-| M4.1 | 冻结与五组正式评测 | 部分完成 | `freeze` 退出 0（git head、5 个 arm 摘要、3 份清单哈希）；五组 dev 运行各 12 条、0 缺失；`matrix` 显示 B/R/C 12/12、V/F 11/12（task 35 因 V 比预期动作更严被拦，作为退化案例保留）；`pytest` 171 passed。**留出集未开封**，在线评测缺模型。`evidence/m4.1-matrix.md`、`reports/m4.1-dev-matrix.md` |
-| M4.2 | 干净复现与对照交付 | 通过 | 干净 venv 从锁文件安装后 `pytest` 179 passed、`demo` PASS、`report` 12/12；`export` 60 行符合列契约；`compare` 由四题教学用例钉住（2/4、2/4、1/1/1/0）。`evidence/m4.2-clean-repro.md`、`comparison-inputs/`、`docs/DEMO.md`、`docs/RESUME.md` |
+| M4.1 | 冻结与五组正式评测 | 部分完成 | 新清单重跑：`freeze` 退出 0；五组 dev 各 12 条、0 缺失；`matrix` 显示 B/R/C 12/12、V/F 8/12（4 题因预期动作不含身份核验被 V 拦，见记录）。**留出集未开封**，在线评测缺模型。`evidence/m4.1-matrix.md`、`reports/m4.1-dev-matrix.md` |
+| M4.2 | 干净复现与对照交付 | 部分完成 | 干净 venv：`pytest` 199 passed、`demo` PASS、`report` 12/12、`manifests verify` ok。`compare` 现校验公共条件：清单哈希不同→退出 2 并指名差异；导出含上游提交与清单哈希。清单改为仅按 ID 划分。`evidence/m4.2-clean-repro.md`、`comparison-inputs/`、`docs/DEMO.md`、`docs/RESUME.md` |
 
 状态可用“待办／进行中／通过／部分完成／受阻”。修复后追加证据。下次应做什么由依赖与实际记录决定；三项 M3 的先后见 M2.2。手册里的示例命令与预期数据不能填作实测结果。
 
@@ -251,3 +251,21 @@
 四题教学用例（`test_the_four_task_teaching_case`）：T1 双过、T2 仅本实现过、T3 仅对方过、T4 本实现缺失 → 两侧保守成功率均 2/4，共同完成 3，四格 1/1/1/0，单侧缺失 1。
 
 未交付（缺输入，已逐项标注）：真实模型五组表、留出集结果、pass^3、实测费用、跨实现数值。`docs/LIVE-STATUS.md` 给出恢复命令。
+
+### 2026-12-11 · 验收返工（三项缺陷 + 两项泄漏回归）
+
+负责人验收结论：离线原型通过，完整项目未通过；M4.2 应改为部分完成。返工按“先补 compare 条件校验和泄漏回归，再接通在线链路”的顺序完成。
+
+| 问题 | 处置 | 证据 |
+| --- | --- | --- |
+| `compare` 不校验公共条件，清单哈希不同仍退出 0 | 读取两侧 `summary.json` 的 conditions，比较上游提交、清单哈希、随机种子；不一致打印 **NOT COMPARABLE** 并以退出码 2 结束 | `test_compare_exits_two_when_the_task_lists_differ` 等 7 个用例 |
+| 导出的上游提交列表为空 | 试次记录写入 `upstream_commit/manifest_sha/config_digest/seed/model`，`export` 从计划与记录取条件 | `reports/comparison/summary.json` |
+| 分组依据用了 `evaluation_criteria.actions`（答案数据） | 改为**仅按任务 ID** 抽样；同模板重叠改为披露（20 题中 7 题与 dev 同模板：6/17/76/82/83/89/92），不参与选择 | `test_selection_uses_ids_only`、`evidence/upstream.md` |
+| 泄漏检查未覆盖历史助手回复 | 记录实际发送文本 `sent_text`（含助手历史），评分字段在该文本中即被抓到；合法工具名仍放行 | `test_a_grading_field_in_assistant_history_is_caught`、`test_legitimate_tool_names_in_history_do_not_trip_the_leak_check` |
+| `smoke --mode live` 永远报错，批量只支持 oracle/silent | 新增 `LiveExecutor`（LiteLLMModel + 上游 UserSimulator + 官方评分），`smoke`/`run` 均支持 `--mode live`；用本地替身端点端到端验证 | `tests/test_live_chain.py` 10 passed |
+
+清单变更导致开发集重跑（同一 run id，先删除旧记录）：`route` K=4/K=6 召回均 0.955（89 步，工具 token 1381/1551，全量 3085）；`context` 238871→212244（0.889x）；`matrix` B/R/C 12/12、V/F 8/12。
+
+V 规则调整：首次重跑 V 退化 6/12，全部因“未先读订单状态”。订单状态检查降为**记录项**而非拒绝（工具本身会拒绝错误状态，评分器也不要求先读）；改后退化降为 4/12，剩余 4 题（81/84/98/106）是预期动作不含身份核验、而 V 要求先核验——保留规则并注明这是重放脚本的产物，需在在线组重测。
+
+`python -m pytest`：199 passed。干净 venv 复验：199 passed、demo PASS、report 12/12、manifests verify ok。

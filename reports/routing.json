@@ -4,54 +4,30 @@
     {
       "k": 4,
       "tasks": 12,
-      "steps": 117,
-      "hidden_steps": 3,
-      "recall": 0.9744,
-      "fallbacks": 1,
-      "fallback_rate": 0.0085,
-      "mean_selected": 6.58,
+      "steps": 89,
+      "hidden_steps": 4,
+      "recall": 0.9551,
+      "fallbacks": 0,
+      "fallback_rate": 0.0,
+      "mean_selected": 6.73,
       "full_tool_tokens": 3085,
-      "mean_selected_tool_tokens": 1441.2,
+      "mean_selected_tool_tokens": 1381.3,
       "tokenizer": "cl100k_base",
       "per_task": [
         {
-          "task_id": "2",
-          "steps": 13,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "5",
-          "steps": 7,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "19",
-          "steps": 9,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "28",
-          "steps": 13,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "31",
+          "task_id": "21",
           "steps": 14,
           "hidden_steps": 1,
           "reward": 1.0
         },
         {
-          "task_id": "32",
-          "steps": 15,
+          "task_id": "29",
+          "steps": 8,
           "hidden_steps": 0,
           "reward": 1.0
         },
         {
-          "task_id": "33",
+          "task_id": "34",
           "steps": 8,
           "hidden_steps": 0,
           "reward": 1.0
@@ -63,27 +39,51 @@
           "reward": 1.0
         },
         {
-          "task_id": "39",
-          "steps": 7,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "43",
-          "steps": 7,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "45",
-          "steps": 7,
+          "task_id": "41",
+          "steps": 12,
           "hidden_steps": 1,
           "reward": 1.0
         },
         {
-          "task_id": "51",
+          "task_id": "47",
+          "steps": 9,
+          "hidden_steps": 1,
+          "reward": 1.0
+        },
+        {
+          "task_id": "59",
           "steps": 8,
+          "hidden_steps": 0,
+          "reward": 1.0
+        },
+        {
+          "task_id": "60",
+          "steps": 6,
+          "hidden_steps": 0,
+          "reward": 1.0
+        },
+        {
+          "task_id": "81",
+          "steps": 4,
+          "hidden_steps": 0,
+          "reward": 1.0
+        },
+        {
+          "task_id": "84",
+          "steps": 3,
+          "hidden_steps": 0,
+          "reward": 1.0
+        },
+        {
+          "task_id": "98",
+          "steps": 5,
           "hidden_steps": 1,
+          "reward": 1.0
+        },
+        {
+          "task_id": "106",
+          "steps": 3,
+          "hidden_steps": 0,
           "reward": 1.0
         }
       ]
@@ -91,54 +91,30 @@
     {
       "k": 6,
       "tasks": 12,
-      "steps": 117,
-      "hidden_steps": 1,
-      "recall": 0.9915,
-      "fallbacks": 1,
-      "fallback_rate": 0.0085,
-      "mean_selected": 7.42,
+      "steps": 89,
+      "hidden_steps": 4,
+      "recall": 0.9551,
+      "fallbacks": 0,
+      "fallback_rate": 0.0,
+      "mean_selected": 7.53,
       "full_tool_tokens": 3085,
-      "mean_selected_tool_tokens": 1597.4,
+      "mean_selected_tool_tokens": 1551.4,
       "tokenizer": "cl100k_base",
       "per_task": [
         {
-          "task_id": "2",
-          "steps": 13,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "5",
-          "steps": 7,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "19",
-          "steps": 9,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "28",
-          "steps": 13,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "31",
+          "task_id": "21",
           "steps": 14,
+          "hidden_steps": 1,
+          "reward": 1.0
+        },
+        {
+          "task_id": "29",
+          "steps": 8,
           "hidden_steps": 0,
           "reward": 1.0
         },
         {
-          "task_id": "32",
-          "steps": 15,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "33",
+          "task_id": "34",
           "steps": 8,
           "hidden_steps": 0,
           "reward": 1.0
@@ -150,26 +126,50 @@
           "reward": 1.0
         },
         {
-          "task_id": "39",
-          "steps": 7,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "43",
-          "steps": 7,
-          "hidden_steps": 0,
-          "reward": 1.0
-        },
-        {
-          "task_id": "45",
-          "steps": 7,
+          "task_id": "41",
+          "steps": 12,
           "hidden_steps": 1,
           "reward": 1.0
         },
         {
-          "task_id": "51",
+          "task_id": "47",
+          "steps": 9,
+          "hidden_steps": 1,
+          "reward": 1.0
+        },
+        {
+          "task_id": "59",
           "steps": 8,
+          "hidden_steps": 0,
+          "reward": 1.0
+        },
+        {
+          "task_id": "60",
+          "steps": 6,
+          "hidden_steps": 0,
+          "reward": 1.0
+        },
+        {
+          "task_id": "81",
+          "steps": 4,
+          "hidden_steps": 0,
+          "reward": 1.0
+        },
+        {
+          "task_id": "84",
+          "steps": 3,
+          "hidden_steps": 0,
+          "reward": 1.0
+        },
+        {
+          "task_id": "98",
+          "steps": 5,
+          "hidden_steps": 1,
+          "reward": 1.0
+        },
+        {
+          "task_id": "106",
+          "steps": 3,
           "hidden_steps": 0,
           "reward": 1.0
         }

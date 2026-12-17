@@ -1,0 +1,20 @@
+2026-12-11 10:18:21.011 +08:00 | WARNING  | tau2.utils.utils:<module>:14 - No .env file found
+2026-12-11 10:18:21.011 +08:00 | INFO     | tau2.utils.utils:<module>:27 - Using data directory from source: C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\vendor\tau2-bench\data
+dev tasks 12   window 4 turns
+task  msgs   baseline   context    delta    ratio
+21    30     47913      35670      -12243   0.744
+29    18     21141      19734      -1407    0.933
+34    18     20554      19501      -1053    0.949
+35    20     25333      23359      -1974    0.922
+41    26     43331      34120      -9211    0.787
+47    20     19316      18525      -791     0.959
+59    18     17198      16668      -530     0.969
+60    14     14130      13930      -200     0.986
+81    10     8009       8250       +241     1.03
+84    8      5400       5784       +384     1.071
+98    12     11003      10944      -59      0.995
+106   8      5543       5759       +216     1.039
+totals 238871 -> 212244 tokens (0.889x)
+short tasks (<=18 msgs): n=8 mean delta -301.0
+long tasks (>18 msgs):  n=4 mean delta -6054.8
+written        C:\Users\lvsha\Desktop\agentsaunfa\by deepseek\reports\context.json

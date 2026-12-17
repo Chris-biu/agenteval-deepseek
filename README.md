@@ -58,7 +58,7 @@ recorded under `evidence/`.
 
 ```powershell
 # checks and the offline episode loop
-.venv/Scripts/python.exe -m pytest -q                      # 179 offline tests
+.venv/Scripts/python.exe -m pytest -q                      # 199 offline tests
 .venv/Scripts/python.exe -m agenteval doctor               # interpreter, pin, config
 .venv/Scripts/python.exe -m agenteval demo --offline       # replay a scripted episode, write a trace
 .venv/Scripts/python.exe -m agenteval validate             # V gate: six runs, V off and on
@@ -85,17 +85,18 @@ recorded under `evidence/`.
 .venv/Scripts/python.exe -m agenteval compare --left reports/comparison --right imports/owner-comparison
 ```
 
-Live model runs are blocked on credentials — see `docs/LIVE-STATUS.md`. The
-three-minute walkthrough is `docs/DEMO.md`.
+Live model runs need a model id, an exported credential and a spend cap; the chain
+itself is built and proven against a local stub (`tests/test_live_chain.py`) —
+see `docs/LIVE-STATUS.md`. The three-minute walkthrough is `docs/DEMO.md`.
 
 ## Results, and what they do and do not measure
 
 | Report | What it shows | Caveat |
 | --- | --- | --- |
 | `reports/baseline.md` | failure corpus, first divergence, module order `V > R > C` | offline fixtures, no model |
-| `reports/routing.json` | R recall 0.974 (K=4) / 0.991 (K=6); tokens 1441/1597 vs 3085 | success unchanged by construction |
-| `reports/context.json` | C prompt tokens 0.859× overall, 0.76–0.80× on long tasks | benefit unproven without a model |
-| `reports/m4.1-dev-matrix.md` | five arms on dev, pairings vs B, one regression | every row `online verified: no` |
+| `reports/routing.json` | R recall 0.955 (K=4 and K=6); tokens 1381/1551 vs 3085 | success unchanged by construction |
+| `reports/context.json` | C prompt tokens 0.889× overall; long tasks −6,055 mean | benefit unproven without a model |
+| `reports/m4.1-dev-matrix.md` | five arms on dev, pairings vs B, 4 regressions explained | every row `online verified: no` |
 | `reports/comparison/trials.csv` | 60 rows in the shared column contract | other implementation's export missing |
 
 Nothing here is a capability result. The oracle replay (12/12) proves the grader
@@ -144,7 +145,7 @@ src/agenteval/
   strategies/     R routing, C context, V write validation
   eval/           runner, store, report, attribution, matrix, comparison, smoke
   loop/           practice driver, dispatcher, fault injection, recovery
-tests/            179 offline tests
+tests/            199 offline tests
 vendor/           pinned upstream checkout (git-ignored)
 ```
 
@@ -160,5 +161,5 @@ python -m venv .venv-clean
 .venv-clean/Scripts/python.exe -m agenteval report --run-id m4.1-dev-b
 ```
 
-Verified on 2026-12-11: 179 passed, demo PASS, report `12 / 12`, no credentials
+Verified on 2026-12-11: 199 passed, demo PASS, report `12 / 12`, no credentials
 present. See `evidence/m4.2-clean-repro.md`.

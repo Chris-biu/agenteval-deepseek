@@ -20,24 +20,52 @@
     "V": {
       "planned": 12,
       "completed": 12,
-      "success": 11
+      "success": 8
     },
     "F": {
       "planned": 12,
       "completed": 12,
-      "success": 11
+      "success": 8
     }
   },
   "conditions": {
-    "arms": {
+    "implementation": [
+      "deepseek"
+    ],
+    "arms": [
+      "B",
+      "C",
+      "F",
+      "R",
+      "V"
+    ],
+    "upstream_commits": [
+      "f8de30c298689cbe0117d76a378e7315a17e5bd8"
+    ],
+    "manifest_shas": [
+      "01d90305049a3863f7be0163bde894913ea8fa1d3da9e0e652bf45d9e82ff810"
+    ],
+    "config_digests": [
+      "57ec475772638a4fefb4c20252cf15324f2c2fd6e569aa3959b7f07d0699aff8",
+      "8e1bcd8fdc1097e3af827b1e33f774a51cdb8e0b68a4ecb9f370e31751cede27",
+      "9a59cde14190e404d1772fc7ddb7ee24d3cdd0172687cc677e014c4c299a17c2",
+      "d80caaf4bf984d5ff61b435bd90584b30222341963e6e6f2b2a3118c00ecaf7b",
+      "db6bceafede09d74bbc1452a997a07110a9a4566cafd5a607e2a808fba3fe982"
+    ],
+    "seeds": [
+      "42"
+    ],
+    "models": [],
+    "arms_detail": {
       "B": {
         "run_id": "m4.1-dev-b",
         "mode": "oracle",
         "seed": 42,
         "trials": 1,
         "manifest": "manifests\\dev.json",
-        "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
-        "config_digest": "1b26d42e371a84abcaf15205c49f2f3c58d7d1412ed17e3bd4b92c03fdc42807"
+        "manifest_sha": "01d90305049a3863f7be0163bde894913ea8fa1d3da9e0e652bf45d9e82ff810",
+        "config_digest": "8e1bcd8fdc1097e3af827b1e33f774a51cdb8e0b68a4ecb9f370e31751cede27",
+        "model": null
       },
       "R": {
         "run_id": "m4.1-dev-r",
@@ -45,8 +73,9 @@
         "seed": 42,
         "trials": 1,
         "manifest": "manifests\\dev.json",
-        "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
-        "config_digest": "8e5db2b700e4d0ce93e81c249572c99bd9ba119166e6ae6a9b783f084c6fc59c"
+        "manifest_sha": "01d90305049a3863f7be0163bde894913ea8fa1d3da9e0e652bf45d9e82ff810",
+        "config_digest": "db6bceafede09d74bbc1452a997a07110a9a4566cafd5a607e2a808fba3fe982",
+        "model": null
       },
       "C": {
         "run_id": "m4.1-dev-c",
@@ -54,8 +83,9 @@
         "seed": 42,
         "trials": 1,
         "manifest": "manifests\\dev.json",
-        "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
-        "config_digest": "648c78deb233d271af6e11c080526b59777c76cbc608c62dc915e38af6e1f181"
+        "manifest_sha": "01d90305049a3863f7be0163bde894913ea8fa1d3da9e0e652bf45d9e82ff810",
+        "config_digest": "57ec475772638a4fefb4c20252cf15324f2c2fd6e569aa3959b7f07d0699aff8",
+        "model": null
       },
       "V": {
         "run_id": "m4.1-dev-v",
@@ -63,8 +93,9 @@
         "seed": 42,
         "trials": 1,
         "manifest": "manifests\\dev.json",
-        "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
-        "config_digest": "ffe6c9f52c46baf2e5d83a61b14a39e31857dfb09edf52852bf03828ac607cd2"
+        "manifest_sha": "01d90305049a3863f7be0163bde894913ea8fa1d3da9e0e652bf45d9e82ff810",
+        "config_digest": "d80caaf4bf984d5ff61b435bd90584b30222341963e6e6f2b2a3118c00ecaf7b",
+        "model": null
       },
       "F": {
         "run_id": "m4.1-dev-f",
@@ -72,14 +103,11 @@
         "seed": 42,
         "trials": 1,
         "manifest": "manifests\\dev.json",
-        "manifest_sha": "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80",
-        "config_digest": "05f5b5abba359aaa11af91bc2bc533cac0c6f4e3433a3a0560f97f83313ed021"
+        "manifest_sha": "01d90305049a3863f7be0163bde894913ea8fa1d3da9e0e652bf45d9e82ff810",
+        "config_digest": "9a59cde14190e404d1772fc7ddb7ee24d3cdd0172687cc677e014c4c299a17c2",
+        "model": null
       }
     },
-    "manifest_shas": [
-      "ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80"
-    ],
-    "upstream_commits": [],
     "online_verified": false,
     "damaged_records": []
   },

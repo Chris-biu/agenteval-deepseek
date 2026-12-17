@@ -2,60 +2,28 @@
   "window": 4,
   "tasks": [
     {
-      "task_id": "2",
-      "messages": 28,
-      "baseline_tokens": 42511,
-      "context_tokens": 33925,
-      "delta": -8586,
-      "ratio": 0.798
-    },
-    {
-      "task_id": "5",
-      "messages": 16,
-      "baseline_tokens": 16090,
-      "context_tokens": 15815,
-      "delta": -275,
-      "ratio": 0.983
-    },
-    {
-      "task_id": "19",
-      "messages": 20,
-      "baseline_tokens": 27277,
-      "context_tokens": 24743,
-      "delta": -2534,
-      "ratio": 0.907
-    },
-    {
-      "task_id": "28",
-      "messages": 28,
-      "baseline_tokens": 45040,
-      "context_tokens": 35146,
-      "delta": -9894,
-      "ratio": 0.78
-    },
-    {
-      "task_id": "31",
+      "task_id": "21",
       "messages": 30,
-      "baseline_tokens": 43348,
-      "context_tokens": 34067,
-      "delta": -9281,
-      "ratio": 0.786
+      "baseline_tokens": 47913,
+      "context_tokens": 35670,
+      "delta": -12243,
+      "ratio": 0.744
     },
     {
-      "task_id": "32",
-      "messages": 32,
-      "baseline_tokens": 48770,
-      "context_tokens": 37020,
-      "delta": -11750,
-      "ratio": 0.759
-    },
-    {
-      "task_id": "33",
+      "task_id": "29",
       "messages": 18,
-      "baseline_tokens": 19890,
-      "context_tokens": 18837,
+      "baseline_tokens": 21141,
+      "context_tokens": 19734,
+      "delta": -1407,
+      "ratio": 0.933
+    },
+    {
+      "task_id": "34",
+      "messages": 18,
+      "baseline_tokens": 20554,
+      "context_tokens": 19501,
       "delta": -1053,
-      "ratio": 0.947
+      "ratio": 0.949
     },
     {
       "task_id": "35",
@@ -66,48 +34,80 @@
       "ratio": 0.922
     },
     {
-      "task_id": "39",
-      "messages": 16,
-      "baseline_tokens": 13387,
-      "context_tokens": 13416,
-      "delta": 29,
-      "ratio": 1.002
+      "task_id": "41",
+      "messages": 26,
+      "baseline_tokens": 43331,
+      "context_tokens": 34120,
+      "delta": -9211,
+      "ratio": 0.787
     },
     {
-      "task_id": "43",
-      "messages": 16,
-      "baseline_tokens": 15704,
-      "context_tokens": 15344,
-      "delta": -360,
-      "ratio": 0.977
+      "task_id": "47",
+      "messages": 20,
+      "baseline_tokens": 19316,
+      "context_tokens": 18525,
+      "delta": -791,
+      "ratio": 0.959
     },
     {
-      "task_id": "45",
-      "messages": 16,
-      "baseline_tokens": 18196,
-      "context_tokens": 16991,
-      "delta": -1205,
-      "ratio": 0.934
-    },
-    {
-      "task_id": "51",
+      "task_id": "59",
       "messages": 18,
-      "baseline_tokens": 21247,
-      "context_tokens": 20541,
-      "delta": -706,
-      "ratio": 0.967
+      "baseline_tokens": 17198,
+      "context_tokens": 16668,
+      "delta": -530,
+      "ratio": 0.969
+    },
+    {
+      "task_id": "60",
+      "messages": 14,
+      "baseline_tokens": 14130,
+      "context_tokens": 13930,
+      "delta": -200,
+      "ratio": 0.986
+    },
+    {
+      "task_id": "81",
+      "messages": 10,
+      "baseline_tokens": 8009,
+      "context_tokens": 8250,
+      "delta": 241,
+      "ratio": 1.03
+    },
+    {
+      "task_id": "84",
+      "messages": 8,
+      "baseline_tokens": 5400,
+      "context_tokens": 5784,
+      "delta": 384,
+      "ratio": 1.071
+    },
+    {
+      "task_id": "98",
+      "messages": 12,
+      "baseline_tokens": 11003,
+      "context_tokens": 10944,
+      "delta": -59,
+      "ratio": 0.995
+    },
+    {
+      "task_id": "106",
+      "messages": 8,
+      "baseline_tokens": 5543,
+      "context_tokens": 5759,
+      "delta": 216,
+      "ratio": 1.039
     }
   ],
   "short": {
-    "count": 6,
-    "mean_delta": -595.0
+    "count": 8,
+    "mean_delta": -301.0
   },
   "long": {
-    "count": 6,
-    "mean_delta": -7336.5
+    "count": 4,
+    "mean_delta": -6054.8
   },
   "totals": {
-    "baseline": 336793,
-    "context": 289204
+    "baseline": 238871,
+    "context": 212244
   }
 }

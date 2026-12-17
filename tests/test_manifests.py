@@ -53,17 +53,29 @@ def test_no_duplicates_and_no_overlap(refs):
     assert not (set(split["dev"]) & set(split["heldout"]))
 
 
-def test_group_variants_never_straddle_the_boundary(refs):
-    """A group's tasks are all in dev, all in heldout, or all unused."""
+def test_selection_uses_ids_only(refs):
+    """No task content, and specifically no evaluation criteria, steers the split."""
+    from agenteval.manifests import build_split
+
+    # the same ids in a different input order must give the same split
+    shuffled = list(reversed(refs))
+    assert build_split(refs) == build_split(shuffled)
+
+    # a task's group signature cannot change the result: only its id matters
+    stripped = [type(ref)(task_id=ref.task_id, group="") for ref in refs]
+    assert build_split(stripped) == build_split(refs)
+
+
+def test_template_overlap_is_measured_for_disclosure(refs):
+    """The id-only basis can split a template; the split must disclose that."""
+    from agenteval.manifests import build_split, template_overlap
+
     split = build_split(refs)
-    dev, held = set(split["dev"]), set(split["heldout"])
-    by_group: dict[str, set[str]] = {}
-    for ref in refs:
-        by_group.setdefault(ref.group, set()).add(ref.task_id)
-    for group, ids in by_group.items():
-        in_dev = ids & dev
-        in_held = ids & held
-        assert not (in_dev and in_held), f"group {group!r} straddles dev/heldout: {ids}"
+    overlap = template_overlap(refs, split["dev"], split["heldout"])
+    assert overlap["heldout_tasks"] == 20
+    assert 0 <= overlap["heldout_sharing_a_dev_template"] <= 20
+    assert "disclosure only" in overlap["note"]
+    assert set(overlap["shared_task_ids"]) <= set(split["heldout"])
 
 
 def test_ids_are_stored_in_numeric_order(refs):

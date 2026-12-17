@@ -57,7 +57,45 @@ env.get_policy()          # full policy text, 6699 chars
 this version**: `Task` has no split field, `tasks.json` has none (the only
 occurrences of the word "split" are prose about splitting a payment), and
 `get_tasks` simply slices `[:num_tasks]`. This project therefore builds its own
-split and labels it `project-self-split` — see `manifests/` and §5 below.
+split and labels it `project-self-split`.
+
+## Task split — selection uses ids only
+
+The first version of the split grouped tasks by the sorted set of expected action
+names so template variants would not straddle dev and held-out. **That basis was
+wrong**: the signature comes from `evaluation_criteria.actions`, which is grading
+reference data, and the plan forbids using answer data to choose the task list.
+It was corrected on 2026-12-11 while the held-out list was still sealed.
+
+The rule now:
+
+1. sort the 114 ids numerically;
+2. `Random("42:dev").sample(ids, 12)` → dev;
+3. `Random("42:heldout").sample(remaining, 20)` → held-out;
+4. `Random("42:smoke").sample(dev, 3)` → smoke.
+
+Nothing derived from task content takes part. `test_selection_uses_ids_only`
+shows that stripping every group signature, or reversing the input order, leaves
+the split unchanged.
+
+**Consequence, measured and disclosed:** with no grouping, template variants can
+straddle the two pools. On the current lists, **7 of the 20 held-out tasks share a
+template signature with a dev task** (`6, 17, 76, 82, 83, 89, 92`), computed by
+`manifests.template_overlap` for disclosure only — it never feeds the selection.
+A held-out score on this list is therefore optimistic for those seven tasks, and
+the report must say so.
+
+| File | Count | SHA-256 |
+| --- | --- | --- |
+| `manifests/dev.json` | 12 | `01d90305049a3863f7be0163bde894913ea8fa1d3da9e0e652bf45d9e82ff810` |
+| `manifests/smoke.json` | 3 | `1913d572a46e7abcec535f1c1084a67fc55f97cdb40302676dd969a2996750f6` |
+| `manifests/heldout.json` | 20 | `0d3fc4bfe0c463098b4250d54872df3570f30320759193cb4a99ae6962ca15f6` |
+
+dev `[21, 29, 34, 35, 41, 47, 59, 60, 81, 84, 98, 106]`, smoke `[35, 41, 106]`,
+held-out `[0, 6, 17, 24, 36, 38, 49, 50, 76, 78, 79, 82, 83, 89, 91, 92, 97, 100, 104, 109]`.
+
+`python -m agenteval manifests verify` asserts no duplicates, smoke ⊂ dev,
+dev ∩ held-out = ∅, counts 12/3/20 and that every id exists in the task set.
 
 ## 4. Agent single-step interface
 
@@ -85,33 +123,6 @@ second loop.
 Short-circuits to `reward=0.0` when the simulation ended with `MAX_STEPS` or
 `TOO_MANY_ERRORS`, before any comparison runs. That is the upstream counterpart
 of this project's rule that a limit-terminated episode is a failed trial.
-
-## Task split (project self-split)
-
-No official split exists, so the rules were fixed before any baseline run:
-
-1. group tasks sharing the same sorted set of expected action names (50 groups;
-   sizes 25×1, 14×2, 3×3, 2×4, 2×5, 2×7, 1×9, 1×11);
-2. order groups by signature, shuffle with `Random("42:groups")`;
-3. assign whole groups to dev (12) then held-out (20); leftovers unused;
-4. draw 3 smoke ids from dev with `Random("42:smoke")`;
-5. store ids numerically sorted, UTF-8, LF, no timestamps.
-
-Whole-group assignment keeps template variants out of both pools at once
-(`test_group_variants_never_straddle_the_boundary`). Only ids and counts are
-written; held-out content is not read before M4.1.
-
-| File | Count | SHA-256 |
-| --- | --- | --- |
-| `manifests/dev.json` | 12 | `ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80` |
-| `manifests/smoke.json` | 3 | `b0bee2b02250f7e4489d2e6d095c0da1c4ba365567978ae0be19f6b8166f6c28` |
-| `manifests/heldout.json` | 20 | `bd45a305c4052dd6e8a853483298d2d5ec6ef0b988010e2cef9098c85b0c8ed5` |
-
-dev `[2, 5, 19, 28, 31, 32, 33, 35, 39, 43, 45, 51]`, smoke `[28, 31, 51]`,
-held-out `[10, 23, 44, 61, 64, 73, 76, 81, 82, 83, 84, 87, 88, 89, 90, 92, 108, 109, 110, 113]`.
-
-`python -m agenteval manifests verify` asserts no duplicates, smoke ⊂ dev,
-dev ∩ held-out = ∅, counts 12/3/20 and that every id exists in the task set.
 
 ## Reset evidence, and a caveat worth knowing
 

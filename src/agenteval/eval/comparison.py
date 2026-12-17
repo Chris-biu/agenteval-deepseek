@@ -70,7 +70,13 @@ def export_trials(run_ids: dict[str, str], out_dir: str | Path) -> Path:
     target = Path(out_dir)
     target.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
-    conditions: dict[str, Any] = {"arms": {}, "manifests": set(), "upstream": set()}
+    arms_detail: dict[str, Any] = {}
+    manifests: set[str] = set()
+    digests: set[str] = set()
+    seeds: set[str] = set()
+    models: set[str] = set()
+    upstream: set[str] = set()
+    damaged: list[dict[str, Any]] = []
 
     for arm, run_id in run_ids.items():
         store = RunStore(PROJECT_ROOT / "runs" / run_id)
@@ -104,7 +110,7 @@ def export_trials(run_ids: dict[str, str], out_dir: str | Path) -> Path:
                 continue
             rows.append({column: record.get(column) for column in COLUMNS})
 
-        conditions["arms"][arm] = {
+        arms_detail[arm] = {
             "run_id": run_id,
             "mode": plan.mode,
             "seed": plan.seed,
@@ -112,12 +118,25 @@ def export_trials(run_ids: dict[str, str], out_dir: str | Path) -> Path:
             "manifest": plan.manifest,
             "manifest_sha": plan.manifest_sha,
             "config_digest": plan.config_digest,
+            "model": plan.model,
         }
-        conditions["manifests"].add(plan.manifest_sha)
-        conditions["upstream"].update(
-            record.get("upstream_commit") for record in records if record
-        )
-        conditions["damaged_records"] = problems
+        # the plan is the authority; records may add detail if they carry it
+        manifests.add(plan.manifest_sha)
+        digests.add(plan.config_digest)
+        seeds.add(str(plan.seed))
+        if plan.model:
+            models.add(str(plan.model))
+        for record in records:
+            if record.get("upstream_commit"):
+                upstream.add(str(record["upstream_commit"]))
+            if record.get("model"):
+                models.add(str(record["model"]))
+        damaged.extend(problems)
+
+    if not upstream:
+        from ..version import UPSTREAM_COMMIT
+
+        upstream.add(UPSTREAM_COMMIT)
 
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=list(COLUMNS), lineterminator="\n")
@@ -143,11 +162,16 @@ def export_trials(run_ids: dict[str, str], out_dir: str | Path) -> Path:
             for arm in run_ids
         },
         "conditions": {
-            "arms": conditions["arms"],
-            "manifest_shas": sorted(conditions["manifests"]),
-            "upstream_commits": sorted(item for item in conditions["upstream"] if item),
+            "implementation": ["deepseek"],
+            "arms": sorted(run_ids),
+            "upstream_commits": sorted(upstream),
+            "manifest_shas": sorted(manifests),
+            "config_digests": sorted(digests),
+            "seeds": sorted(seeds),
+            "models": sorted(models),
+            "arms_detail": arms_detail,
             "online_verified": False,
-            "damaged_records": conditions.get("damaged_records", []),
+            "damaged_records": damaged,
         },
         "columns": list(COLUMNS),
     }
@@ -189,6 +213,35 @@ def load_trials(path: str | Path) -> list[dict[str, Any]]:
 
 def _key(row: dict[str, Any]) -> tuple[str, str, int]:
     return (str(row["arm"]), str(row["task_id"]), int(row["trial"]))
+
+
+def check_conditions(left: dict[str, Any], right: dict[str, Any]) -> list[str]:
+    """Return the public conditions that differ. Empty means comparable.
+
+    These are the fields the handover says must match before any number is
+    compared: the upstream commit, the task list, the model, the seed. A
+    difference is reported, never averaged away.
+    """
+    problems: list[str] = []
+
+    def compare(field: str, label: str, required: bool = True) -> None:
+        left_value = left.get(field)
+        right_value = right.get(field)
+        if isinstance(left_value, list):
+            left_value = sorted(str(item) for item in left_value)
+        if isinstance(right_value, list):
+            right_value = sorted(str(item) for item in right_value)
+        if required and (not left_value or not right_value):
+            problems.append(f"{label} is missing on at least one side")
+            return
+        if left_value != right_value:
+            problems.append(f"{label} differs: {left_value} vs {right_value}")
+
+    compare("upstream_commits", "upstream commit")
+    compare("manifest_shas", "task list hash")
+    compare("seeds", "seed")
+    compare("models", "model", required=False)
+    return problems
 
 
 def _index(rows: Iterable[dict[str, Any]], side: str) -> dict[tuple[str, str, int], dict[str, Any]]:
@@ -283,33 +336,58 @@ def compare_tables(left: list[dict[str, Any]], right: list[dict[str, Any]]) -> d
     }
 
 
-def render_comparison(result: dict[str, Any], left_label: str, right_label: str) -> str:
+def render_comparison(
+    result: dict[str, Any],
+    left_label: str,
+    right_label: str,
+    problems: list[str] | None = None,
+) -> str:
     cells = result["cells"]
-    lines = [
-        "# Paired comparison",
-        "",
-        f"Left: **{left_label}** · Right: **{right_label}** · keys {result['keys']}",
-        "",
-        "| Metric | Left | Right |",
-        "| --- | --- | --- |",
-        f"| Rows | {result['left']['rows']} | {result['right']['rows']} |",
-        f"| Success | {result['left']['success']} | {result['right']['success']} |",
-        f"| Conservative success (over {result['keys']} keys) | "
-        f"{result['left']['conservative_success']:.1%} | "
-        f"{result['right']['conservative_success']:.1%} |",
-        "",
-        "## Paired cells",
-        "",
-        "| Cell | Count |",
-        "| --- | --- |",
-        f"| both pass | {cells['both']} |",
-        f"| only left | {cells['only_left']} |",
-        f"| only right | {cells['only_right']} |",
-        f"| neither | {cells['neither']} |",
-        f"| left missing | {cells['left_missing']} |",
-        f"| right missing | {cells['right_missing']} |",
-        f"| both missing | {cells['both_missing']} |",
-        "",
-        f"Common completed trials: {result['common_completed']}",
-    ]
+    lines = ["# Paired comparison", ""]
+    if problems:
+        lines.extend(
+            [
+                "> **NOT COMPARABLE.** The two sides differ on conditions that must match.",
+                "> The numbers below are shown for diagnosis only and must not be reported.",
+                "",
+                "| Condition problem |",
+                "| --- |",
+                *[f"| {problem} |" for problem in problems],
+                "",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "> Public conditions match (upstream commit, task list, seed).",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            f"Left: **{left_label}** · Right: **{right_label}** · keys {result['keys']}",
+            "",
+            "| Metric | Left | Right |",
+            "| --- | --- | --- |",
+            f"| Rows | {result['left']['rows']} | {result['right']['rows']} |",
+            f"| Success | {result['left']['success']} | {result['right']['success']} |",
+            f"| Conservative success (over {result['keys']} keys) | "
+            f"{result['left']['conservative_success']:.1%} | "
+            f"{result['right']['conservative_success']:.1%} |",
+            "",
+            "## Paired cells",
+            "",
+            "| Cell | Count |",
+            "| --- | --- |",
+            f"| both pass | {cells['both']} |",
+            f"| only left | {cells['only_left']} |",
+            f"| only right | {cells['only_right']} |",
+            f"| neither | {cells['neither']} |",
+            f"| left missing | {cells['left_missing']} |",
+            f"| right missing | {cells['right_missing']} |",
+            f"| both missing | {cells['both_missing']} |",
+            "",
+            f"Common completed trials: {result['common_completed']}",
+        ]
+    )
     return "\n".join(lines) + "\n"

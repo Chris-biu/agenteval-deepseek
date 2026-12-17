@@ -239,16 +239,19 @@ def _message_dict(message: Any) -> dict[str, Any]:
 def leak_check(run: OfficialRun, task_id: str) -> list[str]:
     """Check that the agent's visible input contains no grading information.
 
-    Three channels matter, and they are not equally risky:
+    The check runs on the text actually sent to the model on each step, which
+    includes the assistant's own earlier turns — a grading field echoed into the
+    history would reach the model just as surely as one in a user message.
 
-    * the **user** channel must never contain an expected action name or the
-      simulator's private brief - that would hand over the answer;
-    * the **tool** channel legitimately names tools (a refusal says which call
-      was refused), so it is only checked for grading keywords;
-    * the **assistant** channel is the model's own output and is not an input.
+    The channels are not equally risky:
 
-    Any occurrence of ``evaluation_criteria``, ``reward_basis``, ``expected_state``
-    or "reward" anywhere in the input is a failure.
+    * **user** text must never contain an expected action name or the
+      simulator's private brief — that hands over the answer;
+    * **assistant** and **tool** text may legitimately name tools (a refusal
+      says which call was refused, the model may say what it is doing), so they
+      are only checked for grading keywords;
+    * grading keywords (``evaluation_criteria``, ``reward_basis``,
+      ``expected_state``, "reward") must not appear anywhere in the sent text.
     """
     from ..upstream.probe import get_task
 
@@ -259,8 +262,12 @@ def leak_check(run: OfficialRun, task_id: str) -> list[str]:
     if criteria is not None and criteria.actions:
         action_names = [action.name for action in criteria.actions]
 
-    user_text = "\n".join(entry.get("user_text", "") for entry in run.visible_inputs)
-    all_text = "\n".join(entry["text"] for entry in run.visible_inputs)
+    sent_text = "\n".join(entry.get("sent_text", "") for entry in run.visible_inputs)
+    user_text = "\n".join(entry.get("sent_user_text", "") for entry in run.visible_inputs)
+    if not sent_text:
+        sent_text = "\n".join(entry.get("text", "") for entry in run.visible_inputs)
+    if not user_text:
+        user_text = "\n".join(entry.get("user_text", "") for entry in run.visible_inputs)
 
     for needle in action_names:
         if needle and needle in user_text:
@@ -274,8 +281,8 @@ def leak_check(run: OfficialRun, task_id: str) -> list[str]:
             problems.append("user input contains the simulator's private brief")
 
     for needle in ("evaluation_criteria", "reward_basis", "expected_state"):
-        if needle in all_text:
-            problems.append(f"visible input contains {needle!r}")
-    if "reward" in all_text.lower():
-        problems.append("visible input mentions reward")
+        if needle in sent_text:
+            problems.append(f"sent input contains {needle!r}")
+    if "reward" in sent_text.lower():
+        problems.append("sent input mentions reward")
     return problems

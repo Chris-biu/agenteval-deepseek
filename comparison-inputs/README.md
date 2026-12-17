@@ -7,7 +7,7 @@ compared. Nothing here contains an answer: only ids, configuration and settings.
 | --- | --- |
 | Upstream | `sierra-research/tau2-bench`, tag `v0.2.0`, commit `f8de30c298689cbe0117d76a378e7315a17e5bd8` |
 | Domain | `retail`, English, text only |
-| Split | `project-self-split` (the pinned version ships no official split) |
+| Split | `project-self-split`, selection by task id only (no task content, no evaluation criteria) |
 | Seed | 42 |
 | Trials | 1 per task (extension to 3 is a separate, pre-registered step) |
 | Grader | `tau2.evaluator.evaluator.evaluate_simulation`, `EvaluationType.ALL`, `solo_mode=False` |
@@ -24,9 +24,15 @@ Copy them verbatim; do not regenerate them, so both sides run the same tasks.
 
 | File | Count | SHA-256 |
 | --- | --- | --- |
-| `dev.json` | 12 | `ed8a14196256125eb6a662624a7e01f5ab2703da902dceca44b140aab8b60e80` |
-| `smoke.json` | 3 | `b0bee2b02250f7e4489d2e6d095c0da1c4ba365567978ae0be19f6b8166f6c28` |
-| `heldout.json` | 20 | `bd45a305c4052dd6e8a853483298d2d5ec6ef0b988010e2cef9098c85b0c8ed5` |
+| `dev.json` | 12 | `01d90305049a3863f7be0163bde894913ea8fa1d3da9e0e652bf45d9e82ff810` |
+| `smoke.json` | 3 | `1913d572a46e7abcec535f1c1084a67fc55f97cdb40302676dd969a2996750f6` |
+| `heldout.json` | 20 | `0d3fc4bfe0c463098b4250d54872df3570f30320759193cb4a99ae6962ca15f6` |
+
+Selection is `Random("42:dev").sample(ids, 12)` then `Random("42:heldout")` from
+the rest, over ids sorted numerically. **Disclosure:** because no grouping is
+used, 7 of the 20 held-out tasks share a template signature with a dev task
+(`6, 17, 76, 82, 83, 89, 92`). The overlap is computed from
+`evaluation_criteria.actions` for reporting only and never feeds the selection.
 
 ## Base prompt
 
