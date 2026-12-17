@@ -8,9 +8,8 @@ __pycache__/
 build/
 dist/
 
-# Credentials and local overrides
+# Credentials: never commit a real key file. configs/live.json holds only env var names.
 .env
-configs/live.json
 
 # Upstream checkout is pinned by SHA, re-clone instead of committing it
 vendor/tau2-bench/
@@ -21,6 +20,3 @@ vendor/tau2-bench/
 
 # Clean-room verification environment
 .venv-clean/
-
-# never commit a real credential file
-.env

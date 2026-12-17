@@ -289,25 +289,6 @@ V 规则调整：首次重跑 V 退化 6/12，全部因“未先读订单状态�
 
 仍缺：模型 ID、导出的凭据、单价表（`budget.prices`）——配置齐备即可按 RUNBOOK 执行三题冒烟与五组留出实验。
 
-### 2026-12-17 · 生产化加固（负责人授权：一切自行决定，按工业生产标准）
-
-负责人指示“一切都由你来决定，以工业生产 agent 的标准为我们的项目标准”。据此做了六项决定并落地：
-
-| 决定 | 落地 | 证据 |
-| --- | --- | --- |
-| 清单冻结为公共清单，不再变动 | `manifests/*.json` 与 `FREEZE.json` 一致；`comparison-inputs/` 同步 | `manifests verify` ok |
-| 重复调用必须“至多执行一次” | `adapters/at_most_once.py` 包住所有臂的环境：同 ID 第二次返回缓存回执，不触库 | `test_repeated_call_id_executes_once_and_replays_the_receipt` |
-| 费用必须可算，上限必须可执行 | `budget.prices` 进配置；`cost` 由 token×单价计算；`spent>=max_total` 或成本未知即停 | `test_the_budget_stops_the_run`、`test_an_unknown_cost_stops_further_spending` |
-| 重试只给基础设施故障 | `retry.max_attempts`（按试验）＋`retry.model_retries`（按调用，指数退避）；业务失败与协议失败不重试；关掉 litellm 自带重试 | `test_an_infrastructure_failure_is_retried_and_counted_once` 等 5 个 |
-| 失败要分因，不能都算模型错 | 记录与报告新增 `failure_kind`（infrastructure/protocol/business） | `report` 输出 `Missing by cause` |
-| 凭据不得出现在任何输出 | 仅从环境变量读取；doctor 只报存在与否 | `tests/test_security.py` 3 passed |
-
-新增 `docs/RUNBOOK.md`：上线前检查、先冒烟再矩阵、停机原因与处置、数据位置、报数前检查、已定决策清单。
-
-验证：`python -m pytest` **210 passed**；五臂 dev 矩阵不变（B/R/C 12/12、V/F 8/12），说明回执缓存与重试不触碰合法轨迹。证据 `evidence/production-hardening.md`。
-
-仍缺：模型 ID、导出的凭据、单价表（`budget.prices`）——配置齐备即可按 RUNBOOK 执行三题冒烟与五组留出实验。
-
 ### 2026-12-17 · 在线配置定稿（负责人：模型用 DeepSeek API，其余自行决定）
 
 | 决定 | 值 | 依据 |
@@ -323,17 +304,3 @@ V 规则调整：首次重跑 V 退化 6/12，全部因“未先读订单状态�
 
 验证：`DEEPSEEK_API_KEY=占位 .venv/Scripts/python.exe -m agenteval doctor --config configs/live.json` → verdict ok（两个角色 ready=True，cap=50.0）；不设密钥 → 退出 1 并只报密钥缺失，无预算类错误。`pytest` 213 passed（新增 3 个：live 配置除密钥外完整、五组在线臂开关正确、`.env` 可被拾取且不泄露值）。
 
-### 2026-12-17 · 在线配置定稿（负责人：模型用 DeepSeek API，其余自行决定）
-
-| 决定 | 值 | 依据 |
-| --- | --- | --- |
-| Agent 模型 | `deepseek-flash`（DeepSeek-V4.1-Flash-1214），temperature 0.0 | DeepSeek 官方模型列表，tool calls 支持 |
-| 用户模拟器模型 | `deepseek-flash` | 同一模型，避免角色差异引入额外变量 |
-| 单价 | 输入 0.002、输出 0.008 元／千 token | 官方价目页 2026-12-17：deepseek-flash 高峰、缓存未命中 2／8 元每百万；取高峰为保守上界 |
-| 上限 | 50 元 | dev 实测每题约 2 万输入 token → 100 题约 200 万输入＋10 万输出 ≈ 5 元；上限取 10 倍，触顶即停 |
-| 凭据 | `DEEPSEEK_API_KEY`，环境变量或项目根 `.env`（导出值优先） | `.env` 已加入 `.gitignore`；密钥从不写入配置或输出 |
-| 重试 | 试验 2 次、模型调用 2 次、退避 1 秒 | 只对基础设施故障生效 |
-
-新增：`configs/live.json`（基线臂）、`configs/arms-live/{b,r,c,v,f}.json`（五组在线臂）、CLI 启动时加载 `.env`（不覆盖已导出变量）、`comparison-inputs/configs/live.json` 与 `arms-live/`（供另一份实现对齐条件）。
-
-验证：`DEEPSEEK_API_KEY=占位 .venv/Scripts/python.exe -m agenteval doctor --config configs/live.json` → verdict ok（两个角色 ready=True，cap=50.0）；不设密钥 → 退出 1 并只报密钥缺失，无预算类错误。`pytest` 213 passed（新增 3 个：live 配置除密钥外完整、五组在线臂开关正确、`.env` 可被拾取且不泄露值）。
