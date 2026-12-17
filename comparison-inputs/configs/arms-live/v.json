@@ -1,0 +1,49 @@
+{
+  "profile": "live",
+  "seed": 42,
+  "limits": {
+    "max_turns": 30,
+    "max_tool_calls": 60,
+    "timeout_s": 120
+  },
+  "strategies": {
+    "routing": false,
+    "context": false,
+    "validator": true
+  },
+  "models": {
+    "agent": {
+      "model": "deepseek-flash",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "base_url": null,
+      "temperature": 0.0
+    },
+    "user": {
+      "model": "deepseek-flash",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "base_url": null,
+      "temperature": 0.0
+    }
+  },
+  "budget": {
+    "currency": "CNY",
+    "max_total": 50.0,
+    "price_source": "DeepSeek API docs, \u6a21\u578b & \u4ef7\u683c (api-docs.deepseek.com/zh-cn/quick_start/pricing), retrieved 2026-12-17: deepseek-flash peak cache-miss input 2 CNY/1M, output 8 CNY/1M; peak prices used as a conservative upper bound",
+    "prices": {
+      "input_per_1k": 0.002,
+      "output_per_1k": 0.008
+    }
+  },
+  "retry": {
+    "max_attempts": 2,
+    "model_retries": 2,
+    "backoff_s": 1.0
+  },
+  "routing": {
+    "k": 6,
+    "threshold": 1.0
+  },
+  "context": {
+    "window": 4
+  }
+}

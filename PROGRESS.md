@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**等模型与价格表**。离线部分全部完成；M1.2、M4.1、M4.2 为部分完成，缺口是模型 ID／密钥／单价。2026-12-17 起按生产级标准自行决策并加固（见该日记录与 `docs/RUNBOOK.md`），清单已冻结为公共清单。
+当前任务：**只差导出 `DEEPSEEK_API_KEY`**。模型、单价、上限已定并写入 `configs/live.json`；导出密钥后按 `docs/RUNBOOK.md` 跑三题冒烟与五组留出实验。M1.2、M4.1、M4.2 仍为部分完成（缺真实模型结果）。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -307,3 +307,33 @@ V 规则调整：首次重跑 V 退化 6/12，全部因“未先读订单状态�
 验证：`python -m pytest` **210 passed**；五臂 dev 矩阵不变（B/R/C 12/12、V/F 8/12），说明回执缓存与重试不触碰合法轨迹。证据 `evidence/production-hardening.md`。
 
 仍缺：模型 ID、导出的凭据、单价表（`budget.prices`）——配置齐备即可按 RUNBOOK 执行三题冒烟与五组留出实验。
+
+### 2026-12-17 · 在线配置定稿（负责人：模型用 DeepSeek API，其余自行决定）
+
+| 决定 | 值 | 依据 |
+| --- | --- | --- |
+| Agent 模型 | `deepseek-flash`（DeepSeek-V4.1-Flash-1214），temperature 0.0 | DeepSeek 官方模型列表，tool calls 支持 |
+| 用户模拟器模型 | `deepseek-flash` | 同一模型，避免角色差异引入额外变量 |
+| 单价 | 输入 0.002、输出 0.008 元／千 token | 官方价目页 2026-12-17：deepseek-flash 高峰、缓存未命中 2／8 元每百万；取高峰为保守上界 |
+| 上限 | 50 元 | dev 实测每题约 2 万输入 token → 100 题约 200 万输入＋10 万输出 ≈ 5 元；上限取 10 倍，触顶即停 |
+| 凭据 | `DEEPSEEK_API_KEY`，环境变量或项目根 `.env`（导出值优先） | `.env` 已加入 `.gitignore`；密钥从不写入配置或输出 |
+| 重试 | 试验 2 次、模型调用 2 次、退避 1 秒 | 只对基础设施故障生效 |
+
+新增：`configs/live.json`（基线臂）、`configs/arms-live/{b,r,c,v,f}.json`（五组在线臂）、CLI 启动时加载 `.env`（不覆盖已导出变量）、`comparison-inputs/configs/live.json` 与 `arms-live/`（供另一份实现对齐条件）。
+
+验证：`DEEPSEEK_API_KEY=占位 .venv/Scripts/python.exe -m agenteval doctor --config configs/live.json` → verdict ok（两个角色 ready=True，cap=50.0）；不设密钥 → 退出 1 并只报密钥缺失，无预算类错误。`pytest` 213 passed（新增 3 个：live 配置除密钥外完整、五组在线臂开关正确、`.env` 可被拾取且不泄露值）。
+
+### 2026-12-17 · 在线配置定稿（负责人：模型用 DeepSeek API，其余自行决定）
+
+| 决定 | 值 | 依据 |
+| --- | --- | --- |
+| Agent 模型 | `deepseek-flash`（DeepSeek-V4.1-Flash-1214），temperature 0.0 | DeepSeek 官方模型列表，tool calls 支持 |
+| 用户模拟器模型 | `deepseek-flash` | 同一模型，避免角色差异引入额外变量 |
+| 单价 | 输入 0.002、输出 0.008 元／千 token | 官方价目页 2026-12-17：deepseek-flash 高峰、缓存未命中 2／8 元每百万；取高峰为保守上界 |
+| 上限 | 50 元 | dev 实测每题约 2 万输入 token → 100 题约 200 万输入＋10 万输出 ≈ 5 元；上限取 10 倍，触顶即停 |
+| 凭据 | `DEEPSEEK_API_KEY`，环境变量或项目根 `.env`（导出值优先） | `.env` 已加入 `.gitignore`；密钥从不写入配置或输出 |
+| 重试 | 试验 2 次、模型调用 2 次、退避 1 秒 | 只对基础设施故障生效 |
+
+新增：`configs/live.json`（基线臂）、`configs/arms-live/{b,r,c,v,f}.json`（五组在线臂）、CLI 启动时加载 `.env`（不覆盖已导出变量）、`comparison-inputs/configs/live.json` 与 `arms-live/`（供另一份实现对齐条件）。
+
+验证：`DEEPSEEK_API_KEY=占位 .venv/Scripts/python.exe -m agenteval doctor --config configs/live.json` → verdict ok（两个角色 ready=True，cap=50.0）；不设密钥 → 退出 1 并只报密钥缺失，无预算类错误。`pytest` 213 passed（新增 3 个：live 配置除密钥外完整、五组在线臂开关正确、`.env` 可被拾取且不泄露值）。

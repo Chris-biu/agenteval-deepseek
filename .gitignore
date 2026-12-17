@@ -21,3 +21,6 @@ vendor/tau2-bench/
 
 # Clean-room verification environment
 .venv-clean/
+
+# never commit a real credential file
+.env

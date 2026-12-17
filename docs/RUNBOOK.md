@@ -1,20 +1,16 @@
 # Live run runbook
 
 Operating procedure for a paid run. Everything here is decided; nothing waits for
-a further approval. The only inputs still missing are the model ids, an exported
-credential and the price table.
+a further approval. The only input still missing is the exported credential.
 
-## 0. Pre-flight (5 minutes, no spend)
+## 0. Pre-flight (2 minutes, no spend)
 
 ```powershell
-# 1. config: copy the template and fill it in
-Copy-Item configs/live.example.json configs/live.json
-#    models.agent.model / models.user.model  -> provider model ids
-#    budget.max_total                        -> hard spend cap in CNY
-#    budget.prices.input_per_1k / output_per_1k -> the per-token price you were quoted
-#    budget.price_source                     -> where that price came from (date + source)
+# 1. config is committed: configs/live.json
+#    model deepseek-flash for both roles, prices 0.002/0.008 per 1k,
+#    cap 50 CNY, retry 2/2/1s - all already set
 
-# 2. export the credential (the value is never read from the config file)
+# 2. the one remaining step: the credential (or a root .env with the same line)
 $env:DEEPSEEK_API_KEY = "..."
 
 # 3. the gate: every missing item is listed at once, exit code 1 if anything is missing
@@ -43,7 +39,7 @@ start the matrix on a cap that cannot finish.
 
 ```powershell
 foreach ($arm in "b","r","c","v","f") {
-  .venv/Scripts/python.exe -m agenteval run --config "configs/arms/$arm.json" `
+  .venv/Scripts/python.exe -m agenteval run --config "configs/arms-live/$arm.json" `
     --manifest manifests/heldout.json --run-id "m4.1-heldout-$arm" --mode live
 }
 .venv/Scripts/python.exe -m agenteval matrix --prefix m4.1-heldout
@@ -97,3 +93,9 @@ Rebuild anything from records: `report --run-id <id>`. Nothing needs a database.
 - **Unknown cost is treated as budget exhausted**, never as free.
 - **The cap is money, not tokens.** A live config without `budget.prices` is
   rejected at load time.
+- **Model: `deepseek-flash` for both roles**, temperature 0.0. Prices are the
+  published peak cache-miss rates (2 / 8 CNY per 1M), the conservative bound.
+- **Cap: 50 CNY**, ten times the ~5 CNY estimate for 100 trials at the measured
+  prompt volume.
+- **Credential: `DEEPSEEK_API_KEY`**, exported or in a project-root `.env`
+  (an exported variable wins over the file).

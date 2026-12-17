@@ -844,7 +844,19 @@ def cmd_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_dotenv() -> None:
+    """Pick up a project-root .env if present. Existing variables always win."""
+    try:
+        from dotenv import load_dotenv
+    except Exception:  # pragma: no cover - optional dependency
+        return
+    candidate = PROJECT_ROOT / ".env"
+    if candidate.exists():
+        load_dotenv(candidate, override=False)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    _load_dotenv()
     parser = _build_parser()
     args = parser.parse_args(argv)
     try:

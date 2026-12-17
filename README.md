@@ -58,7 +58,7 @@ recorded under `evidence/`.
 
 ```powershell
 # checks and the offline episode loop
-.venv/Scripts/python.exe -m pytest -q                      # 210 offline tests
+.venv/Scripts/python.exe -m pytest -q                      # 213 offline tests
 .venv/Scripts/python.exe -m agenteval doctor               # interpreter, pin, config
 .venv/Scripts/python.exe -m agenteval demo --offline       # replay a scripted episode, write a trace
 .venv/Scripts/python.exe -m agenteval validate             # V gate: six runs, V off and on
@@ -129,9 +129,10 @@ four-task teaching test that must produce 2/4, 2/4 and cells 1/1/1/0.
 config is rejected before any call if a model id, a credential variable or the
 cap is missing, and all problems are reported in one message.
 
-`configs/arms/{b,r,c,v,f}.json` are the five experiment arms; the switches and
-their parameters (K, window) are inside the config, so the config digest covers
-them.
+`configs/arms/{b,r,c,v,f}.json` are the five offline arms; `configs/arms-live/`
+the same five for a live run. `configs/live.json` is the live baseline:
+`deepseek-flash` for both roles, prices 0.002/0.008 CNY per 1k, cap 50 CNY. Only
+`DEEPSEEK_API_KEY` is missing; see `docs/RUNBOOK.md`.
 
 Secret values are never loaded into the config object, never printed, and never
 written to a trace — only the variable name and whether it is set.
@@ -153,7 +154,7 @@ src/agenteval/
   strategies/     R routing, C context, V write validation
   eval/           runner, store, report, attribution, matrix, comparison, smoke
   loop/           practice driver, dispatcher, fault injection, recovery
-tests/            210 offline tests
+tests/            213 offline tests
 vendor/           pinned upstream checkout (git-ignored)
 ```
 
@@ -169,5 +170,5 @@ python -m venv .venv-clean
 .venv-clean/Scripts/python.exe -m agenteval report --run-id m4.1-dev-b
 ```
 
-Verified on 2026-12-17: 210 passed, demo PASS, report `12 / 12`, no credentials
+Verified on 2026-12-17: 213 passed, demo PASS, report `12 / 12`, no credentials
 present. See `evidence/m4.2-clean-repro.md`.

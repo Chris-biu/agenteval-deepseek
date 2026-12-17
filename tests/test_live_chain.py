@@ -321,3 +321,127 @@ def test_retries_are_bounded_and_raise_model_error(tmp_path):
             model.step([], "policy", [])
         assert model.retries_used == 2
         assert stub.fail_remaining == 2  # 3 attempts consumed 3 of 5 failures
+
+
+# -- the checked-in live configuration ----------------------------------------
+
+
+def test_the_checked_in_live_config_is_complete_apart_from_the_credential(monkeypatch):
+    """configs/live.json must be valid the moment DEEPSEEK_API_KEY is exported."""
+    path = PROJECT_ROOT / "configs" / "live.json"
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    with pytest.raises(Exception) as excinfo:
+        load_config(path)
+    message = str(excinfo.value)
+    assert "DEEPSEEK_API_KEY" in message
+    assert "budget" not in message, "no budget problem may remain in the live config"
+
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-placeholder")
+    config = load_config(path)
+    assert config.is_live
+    assert config.agent.model == "deepseek-flash"
+    assert config.user.model == "deepseek-flash"
+    assert config.budget.max_total == 50.0
+    assert config.budget.prices.known
+    assert config.budget.prices.cost(1000, 1000) == pytest.approx(0.002 + 0.008)
+
+
+def test_the_five_live_arm_configs_resolve_their_switches(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-placeholder")
+    seen = {}
+    for name in ("b", "r", "c", "v", "f"):
+        config = load_config(PROJECT_ROOT / "configs" / "arms-live" / f"{name}.json")
+        seen[name] = config.strategies.as_dict()
+    assert seen["b"] == {"routing": False, "context": False, "validator": False}
+    assert seen["r"] == {"routing": True, "context": False, "validator": False}
+    assert seen["c"] == {"routing": False, "context": True, "validator": False}
+    assert seen["v"] == {"routing": False, "context": False, "validator": True}
+    assert seen["f"] == {"routing": True, "context": True, "validator": True}
+
+
+def test_a_dotenv_file_is_picked_up_when_the_variable_is_unset(tmp_path, monkeypatch):
+    """A .env in the project root is enough; an exported variable still wins."""
+    import os
+    import subprocess
+    import sys
+
+    env_file = PROJECT_ROOT / ".env"
+    assert not env_file.exists(), "test would clobber a real .env"
+    env_file.write_text("DEEPSEEK_API_KEY=sk-from-dotenv\n", encoding="utf-8")
+    try:
+        clean = {k: v for k, v in os.environ.items() if k != "DEEPSEEK_API_KEY"}
+        proc = subprocess.run(
+            [sys.executable, "-m", "agenteval", "doctor", "--config", "configs/live.json"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            env=clean,
+        )
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        assert "verdict        ok" in proc.stdout
+        assert "sk-from-dotenv" not in proc.stdout
+    finally:
+        env_file.unlink(missing_ok=True)
+
+
+# -- the checked-in live configuration ----------------------------------------
+
+
+def test_the_checked_in_live_config_is_complete_apart_from_the_credential(monkeypatch):
+    """configs/live.json must be valid the moment DEEPSEEK_API_KEY is exported."""
+    path = PROJECT_ROOT / "configs" / "live.json"
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    with pytest.raises(Exception) as excinfo:
+        load_config(path)
+    message = str(excinfo.value)
+    assert "DEEPSEEK_API_KEY" in message
+    assert "budget" not in message, "no budget problem may remain in the live config"
+
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-placeholder")
+    config = load_config(path)
+    assert config.is_live
+    assert config.agent.model == "deepseek-flash"
+    assert config.user.model == "deepseek-flash"
+    assert config.budget.max_total == 50.0
+    assert config.budget.prices.known
+    assert config.budget.prices.cost(1000, 1000) == pytest.approx(0.002 + 0.008)
+
+
+def test_the_five_live_arm_configs_resolve_their_switches(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-placeholder")
+    seen = {}
+    for name in ("b", "r", "c", "v", "f"):
+        config = load_config(PROJECT_ROOT / "configs" / "arms-live" / f"{name}.json")
+        seen[name] = config.strategies.as_dict()
+    assert seen["b"] == {"routing": False, "context": False, "validator": False}
+    assert seen["r"] == {"routing": True, "context": False, "validator": False}
+    assert seen["c"] == {"routing": False, "context": True, "validator": False}
+    assert seen["v"] == {"routing": False, "context": False, "validator": True}
+    assert seen["f"] == {"routing": True, "context": True, "validator": True}
+
+
+def test_a_dotenv_file_is_picked_up_when_the_variable_is_unset(tmp_path, monkeypatch):
+    """A .env in the project root is enough; an exported variable still wins."""
+    import os
+    import subprocess
+    import sys
+
+    env_file = PROJECT_ROOT / ".env"
+    assert not env_file.exists(), "test would clobber a real .env"
+    env_file.write_text("DEEPSEEK_API_KEY=sk-from-dotenv\n", encoding="utf-8")
+    try:
+        clean = {k: v for k, v in os.environ.items() if k != "DEEPSEEK_API_KEY"}
+        proc = subprocess.run(
+            [sys.executable, "-m", "agenteval", "doctor", "--config", "configs/live.json"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            env=clean,
+        )
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        assert "verdict        ok" in proc.stdout
+        assert "sk-from-dotenv" not in proc.stdout
+    finally:
+        env_file.unlink(missing_ok=True)
