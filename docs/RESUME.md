@@ -13,9 +13,10 @@ experience are separate and must be signed separately.
 **Tool-calling agent and evaluation harness.** Built a multi-turn tool-calling
 agent on τ²-bench Retail (pinned `v0.2.0`, commit `f8de30c`) with a single-step
 decision interface, a tool dispatcher that executes at most once per call id, and
-JSONL traces that pair every request with its result. Verified by 179 offline
-tests and a clean-room install from a 121-package lock file.
-`evidence/m4.2-clean-repro.md`
+JSONL traces that pair every request with its result. Verified by 199 offline
+tests and a clean-room install from a 121-package lock file, including a live chain
+exercised end to end against a local stub endpoint.
+`evidence/m4.2-clean-repro.md`, `evidence/m1.2-adapter-smoke.md`
 
 **Write-path validation with an independent audit.** Added a pre-dispatch check
 (identity, order state, confirmation bound to action and entity) that refused
