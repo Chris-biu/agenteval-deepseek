@@ -27,7 +27,20 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         length = int(self.headers.get("Content-Length", "0"))
         body = json.loads(self.rfile.read(length) or b"{}")
-        payload = self.server.stub.respond(body)  # type: ignore[attr-defined]
+        stub = self.server.stub  # type: ignore[attr-defined]
+        if stub.fail_remaining > 0:
+            stub.fail_remaining -= 1
+            stub.requests.append({"failed": True, "model": body.get("model")})
+            data = json.dumps(
+                {"error": {"message": "rate limit exceeded", "type": "rate_limit_error"}}
+            ).encode("utf-8")
+            self.send_response(429)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        payload = stub.respond(body)
         data = json.dumps(payload).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -46,12 +59,14 @@ class StubLLM:
         user_lines: list[str] | None = None,
         prompt_tokens: int = 100,
         completion_tokens: int = 20,
+        fail_first: int = 0,
     ) -> None:
         self.tool_calls = list(tool_calls)
         self.final_message = final_message
         self.user_lines = list(user_lines or ["Yes, please go ahead.", "Thanks."])
         self.prompt_tokens = prompt_tokens
         self.completion_tokens = completion_tokens
+        self.fail_remaining = fail_first
         self.agent_calls = 0
         self.user_calls = 0
         self.requests: list[dict[str, Any]] = []

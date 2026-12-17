@@ -15,7 +15,7 @@ claims a real-model result.
 | credential variable, exported | either role | unset (only the name is configured) |
 | `budget.max_total` | any paid call | unset |
 | `budget.price_source` | reporting cost | unset |
-| price per token | computing cost | not wired: `cost` stays `None`, never 0 |
+| `budget.prices` (input/output per 1k) | computing cost, enforcing the cap | unset: a live config without it is rejected |
 
 `configs/live.example.json` shows the shape; `python -m agenteval doctor --config
 configs/live.example.json` prints every missing field in one message and exits 1.
@@ -30,6 +30,9 @@ configs/live.example.json` prints every missing field in one message and exits 1
 | `smoke --mode live` | `eval/smoke.py` | `test_smoke_live_runs_through_the_cli` |
 | Readiness gate | `LiveExecutor.__init__` | names the missing role/credential/cap |
 | Leak check on the sent prompt | `eval/official.py` | `test_a_grading_field_in_assistant_history_is_caught` |
+| Exactly-once tool execution | `adapters/at_most_once.py` | `test_repeated_call_id_executes_once_and_replays_the_receipt` |
+| Cost accounting and hard cap | `eval/runner.py`, `config.py` | `test_the_budget_stops_the_run` |
+| Bounded retries (infra only) | `eval/runner.py`, `agent/live.py` | 5 tests in `tests/test_batch.py`, `tests/test_live_chain.py` |
 
 The stub answers two request shapes by inspecting the system prompt: the agent
 (policy text) and the user simulator (its own instructions). The tests assert
@@ -42,7 +45,7 @@ executed, that the official grader returned a score, and that the record carries
 ```powershell
 Copy-Item configs/live.example.json configs/live.json
 # fill in: both model ids, the credential variable names, budget.max_total,
-#          budget.price_source (where the per-token price comes from)
+#          budget.price_source, and budget.prices.input_per_1k / output_per_1k
 $env:DEEPSEEK_API_KEY = "..."
 .venv/Scripts/python.exe -m agenteval doctor --config configs/live.json
 .venv/Scripts/python.exe -m agenteval smoke --mode live --config configs/live.json --run-id m1.2-live

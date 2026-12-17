@@ -41,6 +41,8 @@ class RunPlan:
     currency: str = "CNY"
     created_utc: str = ""
     model: str | None = None
+    max_attempts: int = 1
+    backoff_s: float = 0.0
 
     def keys(self) -> list[tuple[str, int]]:
         return iter_keys(self.task_ids, self.trials)
@@ -60,6 +62,8 @@ class RunPlan:
             "currency": self.currency,
             "created_utc": self.created_utc,
             "model": self.model,
+            "max_attempts": self.max_attempts,
+            "backoff_s": self.backoff_s,
             "planned": len(self.task_ids) * self.trials,
         }
 
@@ -79,6 +83,8 @@ class RunPlan:
             currency=data.get("currency", "CNY"),
             created_utc=data.get("created_utc", ""),
             model=data.get("model"),
+            max_attempts=int(data.get("max_attempts", 1)),
+            backoff_s=float(data.get("backoff_s", 0.0)),
         )
 
 
@@ -95,6 +101,7 @@ class TrialOutcome:
     cost: float | None = None
     latency_ms: int = 0
     error: str | None = None
+    failure_kind: str | None = None  # infrastructure | protocol | business | None
     events: list[dict[str, Any]] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -126,78 +133,108 @@ def run_plan(
     store.run_dir.mkdir(parents=True, exist_ok=True)
     store.save_plan(plan.to_dict())
 
-    done = store.completed_keys() if skip_existing else set()
+    latest = store.latest_by_key() if skip_existing else {}
     ran = 0
+    attempts_run = 0
     skipped = 0
     spent = 0.0
+    unknown_cost = False
+    stopped: str | None = None
 
     for task_id, trial in plan.keys():
         if limit is not None and ran >= limit:
+            stopped = "limit"
             break
-        if (task_id, trial) in done:
-            skipped += 1
-            continue
-        if plan.budget_max is not None and spent >= plan.budget_max:
+        prior = latest.get((task_id, trial))
+        if prior is not None:
+            if prior["status"] == "completed" or int(prior.get("attempt", 1)) >= plan.max_attempts:
+                skipped += 1
+                continue
+        if plan.budget_max is not None and (spent >= plan.budget_max or unknown_cost):
+            stopped = "budget" if not unknown_cost else "unknown_cost"
             break
 
-        key = TrialKey(task_id=task_id, trial=trial, attempt=1)
-        started = time.perf_counter()
-        try:
-            outcome = executor(task_id, trial)
-        except Exception as exc:  # an infrastructure fault is a missing trial
-            outcome = TrialOutcome(
-                status="missing",
-                error=f"{type(exc).__name__}: {exc}",
-                latency_ms=int((time.perf_counter() - started) * 1000),
-            )
+        attempt = int(prior.get("attempt", 1)) + 1 if prior is not None else 1
+        while True:
+            started = time.perf_counter()
+            try:
+                outcome = executor(task_id, trial)
+            except Exception as exc:  # an infrastructure fault is a missing trial
+                outcome = TrialOutcome(
+                    status="missing",
+                    error=f"{type(exc).__name__}: {exc}",
+                    latency_ms=int((time.perf_counter() - started) * 1000),
+                    failure_kind="infrastructure",
+                )
+            attempts_run += 1
+            _write_attempt(store, plan, task_id, trial, attempt, outcome)
+            if outcome.status == "completed":
+                break
+            if (outcome.failure_kind or "infrastructure") != "infrastructure":
+                break  # a business or protocol failure is an answer, not a fault
+            if attempt >= plan.max_attempts:
+                break
+            attempt += 1
+            if plan.backoff_s:
+                time.sleep(plan.backoff_s * attempt)
 
-        record = {
-            "implementation": "deepseek",
-            "run_id": plan.run_id,
-            "arm": plan.arm,
-            "task_id": task_id,
-            "trial": trial,
-            "attempt": key.attempt,
-            "mode": plan.mode,
-            "status": outcome.status,
-            "reward": outcome.reward,
-            "success": outcome.success,
-            "termination": outcome.termination,
-            "tool_calls": outcome.tool_calls,
-            "tool_errors": outcome.tool_errors,
-            "input_tokens": outcome.input_tokens,
-            "output_tokens": outcome.output_tokens,
-            "cost": outcome.cost,
-            "currency": plan.currency,
-            "latency_ms": outcome.latency_ms,
-            "error": outcome.error,
-            "trace_path": str(
-                store.trace_path(key).relative_to(store.run_dir.parent.parent)
-            ),
-            "recorded_utc": now_utc(),
-            # provenance: a record must be comparable without the run directory
-            "upstream_commit": UPSTREAM_COMMIT,
-            "manifest_sha": plan.manifest_sha,
-            "config_digest": plan.config_digest,
-            "seed": plan.seed,
-            "model": plan.model,
-            **outcome.extra,
-        }
-
-        if outcome.events:
-            lines = [json.dumps(event, ensure_ascii=False, default=str) for event in outcome.events]
-            atomic_write_text(store.trace_path(key), "\n".join(lines) + "\n")
-
-        store.write_record(record)
         ran += 1
-        if outcome.cost:
+        if outcome.cost is not None:
             spent += outcome.cost
+        elif plan.budget_max is not None:
+            # an unknown price must not be treated as free
+            unknown_cost = True
 
     return {
         "run_id": plan.run_id,
         "planned": len(plan.task_ids) * plan.trials,
         "ran": ran,
+        "attempts": attempts_run,
         "skipped": skipped,
         "spent": spent,
         "currency": plan.currency,
+        "stopped": stopped,
     }
+
+
+def _write_attempt(store: RunStore, plan: RunPlan, task_id: str, trial: int, attempt: int, outcome: TrialOutcome) -> None:
+    key = TrialKey(task_id=task_id, trial=trial, attempt=attempt)
+    record = {
+        "implementation": "deepseek",
+        "run_id": plan.run_id,
+        "arm": plan.arm,
+        "task_id": task_id,
+        "trial": trial,
+        "attempt": attempt,
+        "mode": plan.mode,
+        "status": outcome.status,
+        "reward": outcome.reward,
+        "success": outcome.success,
+        "termination": outcome.termination,
+        "tool_calls": outcome.tool_calls,
+        "tool_errors": outcome.tool_errors,
+        "input_tokens": outcome.input_tokens,
+        "output_tokens": outcome.output_tokens,
+        "cost": outcome.cost,
+        "currency": plan.currency,
+        "latency_ms": outcome.latency_ms,
+        "error": outcome.error,
+        "failure_kind": outcome.failure_kind,
+        "trace_path": str(
+            store.trace_path(key).relative_to(store.run_dir.parent.parent)
+        ),
+        "recorded_utc": now_utc(),
+        # provenance: a record must be comparable without the run directory
+        "upstream_commit": UPSTREAM_COMMIT,
+        "manifest_sha": plan.manifest_sha,
+        "config_digest": plan.config_digest,
+        "seed": plan.seed,
+        "model": plan.model,
+        **outcome.extra,
+    }
+
+    if outcome.events:
+        lines = [json.dumps(event, ensure_ascii=False, default=str) for event in outcome.events]
+        atomic_write_text(store.trace_path(key), "\n".join(lines) + "\n")
+
+    store.write_record(record)

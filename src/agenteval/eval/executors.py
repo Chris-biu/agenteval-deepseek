@@ -76,6 +76,7 @@ class OfflineExecutor:
             return TrialOutcome(
                 status="missing",
                 error="leak check failed: " + "; ".join(problems),
+                failure_kind="protocol",
                 latency_ms=latency_ms,
                 events=run.messages,
                 extra={"online_verified": False, "leak_problems": problems},
@@ -88,6 +89,7 @@ class OfflineExecutor:
             termination=run.termination,
             tool_calls=run.tool_calls,
             tool_errors=run.tool_errors,
+            cost=0.0 if self.config.budget.prices.known else None,
             latency_ms=latency_ms,
             events=run.messages,
             extra={

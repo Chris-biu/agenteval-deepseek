@@ -28,6 +28,15 @@
   "budget": {
     "currency": "CNY",
     "max_total": 0,
-    "price_source": "REPLACE_WITH_PRICE_SOURCE_AND_DATE"
+    "price_source": "REPLACE_WITH_PRICE_SOURCE_AND_DATE",
+    "prices": {
+      "input_per_1k": null,
+      "output_per_1k": null
+    }
+  },
+  "retry": {
+    "max_attempts": 2,
+    "model_retries": 2,
+    "backoff_s": 1.0
   }
 }

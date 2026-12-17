@@ -75,8 +75,14 @@ def build_report(store: RunStore, plan: RunPlan) -> dict[str, Any]:
             }
         )
 
+    missing_by_kind: dict[str, int] = {}
+    for record in missing_records:
+        kind = record.get("failure_kind") or "unknown"
+        missing_by_kind[kind] = missing_by_kind.get(kind, 0) + 1
+
     total_planned = len(planned)
     return {
+        "missing_by_kind": missing_by_kind,
         "run_id": plan.run_id,
         "arm": plan.arm,
         "mode": plan.mode,
@@ -117,6 +123,9 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"| Planned trials | {report['planned']} |",
         f"| Completed | {report['completed']} |",
         f"| Missing | {report['missing']} (absent {report['missing_absent']}, recorded {report['missing_recorded']}) |",
+        f"| Missing by cause | "
+        + (", ".join(f"{k}={v}" for k, v in sorted(report.get("missing_by_kind", {}).items())) or "none")
+        + " |",
         f"| Unexpected records | {report['unexpected']} |",
         f"| Success (reward = 1.0) | {report['success']} / {report['planned']} "
         f"= {report['success_over_planned']:.1%} |",

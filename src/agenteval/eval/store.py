@@ -134,23 +134,8 @@ class RunStore:
     def has_record(self, key: TrialKey) -> bool:
         return self.record_path(key).exists()
 
-    def completed_keys(self) -> set[tuple[str, int]]:
-        """(task_id, trial) pairs that already have a finished record."""
-        done: set[tuple[str, int]] = set()
-        root = self.run_dir / "trials"
-        if not root.exists():
-            return done
-        for record_path in root.glob("*/trial-*/attempt-*/record.json"):
-            try:
-                record = json.loads(record_path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-            if record.get("status") in STATUSES:
-                done.add((str(record["task_id"]), int(record["trial"])))
-        return done
-
-    def read_records(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-        """Return (records, problems). Problems name the file and the reason."""
+    def read_attempts(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Every attempt record, sorted by task, trial and attempt number."""
         records: list[dict[str, Any]] = []
         problems: list[dict[str, Any]] = []
         root = self.run_dir / "trials"
@@ -179,7 +164,43 @@ class RunStore:
                 )
                 continue
             records.append(record)
+        records.sort(
+            key=lambda item: (
+                str(item["task_id"]),
+                int(item["trial"]),
+                int(item.get("attempt", 1)),
+            )
+        )
         return records, problems
+
+    def read_records(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Return (records, problems) with one record per (task, trial): the latest attempt.
+
+        A retried trial is one trial, so statistics count it once. The superseded
+        attempts stay on disk and are reachable through :meth:`read_attempts`.
+        """
+        attempts, problems = self.read_attempts()
+        latest: dict[tuple[str, int], dict[str, Any]] = {}
+        for record in attempts:
+            key = (str(record["task_id"]), int(record["trial"]))
+            current = latest.get(key)
+            if current is None or int(record.get("attempt", 1)) >= int(
+                current.get("attempt", 1)
+            ):
+                latest[key] = record
+        return list(latest.values()), problems
+
+    def latest_by_key(self) -> dict[tuple[str, int], dict[str, Any]]:
+        records, _ = self.read_records()
+        return {(str(record["task_id"]), int(record["trial"])): record for record in records}
+
+    def completed_keys(self) -> set[tuple[str, int]]:
+        """(task_id, trial) pairs whose latest attempt finished."""
+        return {
+            key
+            for key, record in self.latest_by_key().items()
+            if record.get("status") in STATUSES
+        }
 
     def rebuild_index(self) -> tuple[int, list[dict[str, Any]]]:
         """Regenerate index.jsonl from the records; returns (count, problems)."""

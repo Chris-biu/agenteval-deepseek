@@ -77,6 +77,8 @@ class LiveExecutor:
             temperature=spec.temperature,
             timeout_s=self.config.limits.timeout_s,
             seed=self.config.seed,
+            max_retries=self.config.retry.model_retries,
+            backoff_s=self.config.retry.backoff_s,
         )
 
     def _llm_args(self, spec: Any) -> dict[str, Any]:
@@ -132,8 +134,9 @@ class LiveExecutor:
             return TrialOutcome(
                 status="missing",
                 error=f"model_error: {exc}",
+                failure_kind="infrastructure",
                 latency_ms=_elapsed_ms(started),
-                extra={"online_verified": True, "failure_kind": "infrastructure"},
+                extra={"online_verified": True},
             )
 
         from .official import leak_check
@@ -148,6 +151,7 @@ class LiveExecutor:
             return TrialOutcome(
                 status="missing",
                 error="leak check failed: " + "; ".join(problems),
+                failure_kind="protocol",
                 latency_ms=_elapsed_ms(started),
                 events=run.messages,
                 extra={
@@ -166,7 +170,9 @@ class LiveExecutor:
             tool_errors=run.tool_errors,
             input_tokens=int(usage.get("prompt_tokens") or 0) or None,
             output_tokens=int(usage.get("completion_tokens") or 0) or None,
-            cost=None,  # no price source is wired yet; never report 0 as if free
+            cost=self.config.budget.prices.cost(
+                int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
+            ),
             latency_ms=_elapsed_ms(started),
             events=run.messages,
             extra={

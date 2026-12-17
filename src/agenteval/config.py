@@ -40,11 +40,14 @@ TOP_LEVEL_KEYS = (
     "offline",
     "routing",
     "context",
+    "retry",
 )
+RETRY_KEYS = ("max_attempts", "model_retries", "backoff_s")
 ROUTING_KEYS = ("k", "threshold")
 CONTEXT_KEYS = ("window",)
 MODEL_KEYS = ("model", "api_key_env", "base_url", "temperature")
-BUDGET_KEYS = ("currency", "max_total", "price_source")
+BUDGET_KEYS = ("currency", "max_total", "price_source", "prices")
+PRICE_KEYS = ("input_per_1k", "output_per_1k")
 OFFLINE_KEYS = ("script",)
 
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "offline.json"
@@ -149,10 +152,45 @@ class ContextSettings:
 
 
 @dataclass(frozen=True)
+class Prices:
+    """Per-1k-token prices. Both must be set or cost stays unknown."""
+
+    input_per_1k: float | None = None
+    output_per_1k: float | None = None
+
+    @property
+    def known(self) -> bool:
+        return self.input_per_1k is not None and self.output_per_1k is not None
+
+    def cost(self, input_tokens: int | None, output_tokens: int | None) -> float | None:
+        if not self.known or input_tokens is None or output_tokens is None:
+            return None
+        return round(
+            input_tokens / 1000 * float(self.input_per_1k)
+            + output_tokens / 1000 * float(self.output_per_1k),
+            6,
+        )
+
+
+@dataclass(frozen=True)
+class RetryPolicy:
+    """How often a trial is retried and how patient the model client is.
+
+    ``max_attempts`` applies to the whole trial and only to infrastructure
+    failures: a business failure is an answer, not a fault, and is never retried.
+    """
+
+    max_attempts: int = 1
+    model_retries: int = 0
+    backoff_s: float = 1.0
+
+
+@dataclass(frozen=True)
 class Budget:
     currency: str = "CNY"
     max_total: float | None = None
     price_source: str | None = None
+    prices: Prices = field(default_factory=Prices)
 
 
 @dataclass(frozen=True)
@@ -167,6 +205,7 @@ class Config:
     budget: Budget = field(default_factory=Budget)
     routing: RoutingSettings = field(default_factory=RoutingSettings)
     context: ContextSettings = field(default_factory=ContextSettings)
+    retry: RetryPolicy = field(default_factory=RetryPolicy)
     offline_script: Path | None = None
     raw: dict[str, Any] = field(default_factory=dict)
 
@@ -212,6 +251,15 @@ class Config:
                 "currency": self.budget.currency,
                 "max_total": self.budget.max_total,
                 "price_source": self.budget.price_source,
+                "prices": {
+                    "input_per_1k": self.budget.prices.input_per_1k,
+                    "output_per_1k": self.budget.prices.output_per_1k,
+                },
+            },
+            "retry": {
+                "max_attempts": self.retry.max_attempts,
+                "model_retries": self.retry.model_retries,
+                "backoff_s": self.retry.backoff_s,
             },
             "routing": {"k": self.routing.k, "threshold": self.routing.threshold},
             "context": {"window": self.context.window},
@@ -301,6 +349,30 @@ def _parse_strategies(data: Any, problems: list[str]) -> Strategies:
     return Strategies(**values)
 
 
+def _parse_retry(data: Any, problems: list[str]) -> RetryPolicy:
+    if data is None:
+        return RetryPolicy()
+    if not isinstance(data, dict):
+        problems.append("retry must be an object")
+        return RetryPolicy()
+    _reject_unknown(data, RETRY_KEYS, "retry", problems)
+    max_attempts = data.get("max_attempts", 1)
+    if not _is_positive_int(max_attempts):
+        problems.append("retry.max_attempts must be a positive integer")
+        max_attempts = 1
+    model_retries = data.get("model_retries", 0)
+    if not isinstance(model_retries, int) or isinstance(model_retries, bool) or model_retries < 0:
+        problems.append("retry.model_retries must be a non-negative integer")
+        model_retries = 0
+    backoff_s = data.get("backoff_s", 1.0)
+    if not _is_number(backoff_s) or backoff_s < 0:
+        problems.append("retry.backoff_s must be a non-negative number")
+        backoff_s = 1.0
+    return RetryPolicy(
+        max_attempts=max_attempts, model_retries=model_retries, backoff_s=float(backoff_s)
+    )
+
+
 def _parse_routing(data: Any, problems: list[str]) -> RoutingSettings:
     if data is None:
         return RoutingSettings()
@@ -356,8 +428,31 @@ def _parse_budget(data: Any, problems: list[str]) -> Budget:
         problems.append("budget.price_source must be text or null")
         price_source = None
 
+    prices_doc = data.get("prices")
+    prices = Prices()
+    if prices_doc is not None:
+        if not isinstance(prices_doc, dict):
+            problems.append("budget.prices must be an object")
+        else:
+            _reject_unknown(prices_doc, PRICE_KEYS, "budget.prices", problems)
+            input_price = prices_doc.get("input_per_1k")
+            output_price = prices_doc.get("output_per_1k")
+            if not _is_positive_number(input_price):
+                problems.append("budget.prices.input_per_1k must be a positive number")
+                input_price = None
+            if not _is_positive_number(output_price):
+                problems.append("budget.prices.output_per_1k must be a positive number")
+                output_price = None
+            prices = Prices(
+                input_per_1k=float(input_price) if input_price is not None else None,
+                output_per_1k=float(output_price) if output_price is not None else None,
+            )
+
     return Budget(
-        currency=currency, max_total=max_total, price_source=price_source
+        currency=currency,
+        max_total=max_total,
+        price_source=price_source,
+        prices=prices,
     )
 
 
@@ -402,6 +497,7 @@ def build_config(data: Any, path: Path, env: Mapping[str, str] | None = None) ->
 
     routing = _parse_routing(data.get("routing"), problems)
     context = _parse_context(data.get("context"), problems)
+    retry = _parse_retry(data.get("retry"), problems)
 
     budget_doc = data.get("budget")
     budget = _parse_budget(budget_doc, problems)
@@ -454,6 +550,11 @@ def build_config(data: Any, path: Path, env: Mapping[str, str] | None = None) ->
                 "budget.price_source is required when profile=live "
                 "(where the per-token price came from)"
             )
+        if not budget.prices.known:
+            problems.append(
+                "budget.prices.input_per_1k and output_per_1k are required when "
+                "profile=live: without them cost is unknown and the cap cannot be enforced"
+            )
 
     config = Config(
         path=Path(path),
@@ -466,6 +567,7 @@ def build_config(data: Any, path: Path, env: Mapping[str, str] | None = None) ->
         budget=budget,
         routing=routing,
         context=context,
+        retry=retry,
         offline_script=offline_script,
         raw=data if isinstance(data, dict) else {},
     )

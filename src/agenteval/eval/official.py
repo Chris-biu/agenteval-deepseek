@@ -40,6 +40,7 @@ class OfficialRun:
     watched_status: str | None = None
     simulation: Any = None
     route_log: list[dict[str, Any]] = field(default_factory=list)
+    duplicate_calls: int = 0
     context_log: list[dict[str, Any]] = field(default_factory=list)
     context_state: dict[str, Any] | None = None
     prompt_tokens: list[int] = field(default_factory=list)
@@ -134,6 +135,11 @@ def run_official_episode(
         from ..strategies.validator import ValidatedEnvironment
 
         environment = ValidatedEnvironment(environment, validator)
+    # exactly-once is a platform guarantee, applied to every arm
+    from ..adapters.at_most_once import AtMostOnceEnvironment
+
+    ledger = AtMostOnceEnvironment(environment)
+    environment = ledger
 
     orchestrator = Orchestrator(
         domain="retail",
@@ -220,6 +226,7 @@ def run_official_episode(
         watched_status=watched_status,
         simulation=simulation,
         route_log=list(agent.route_log),
+        duplicate_calls=ledger.duplicates,
         context_log=list(agent.context_log),
         context_state=context.state.to_dict() if context is not None else None,
         prompt_tokens=list(agent.prompt_tokens),

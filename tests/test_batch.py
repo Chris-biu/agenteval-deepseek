@@ -216,3 +216,107 @@ def test_plan_round_trips_through_disk(tmp_path):
     run_plan(plan, FakeExecutor(), store, limit=1)
     loaded = RunPlan.from_dict(store.load_plan())
     assert loaded.to_dict() == plan.to_dict()
+
+
+# -- attempts, retries and the budget stop ------------------------------------
+
+
+class FlakyExecutor:
+    """Fails with an infrastructure error a fixed number of times, then works."""
+
+    def __init__(self, failures: int, kind: str = "infrastructure", cost: float | None = None):
+        self.failures = failures
+        self.kind = kind
+        self.cost = cost
+        self.calls: list[tuple[str, int]] = []
+
+    def __call__(self, task_id: str, trial: int) -> TrialOutcome:
+        self.calls.append((task_id, trial))
+        if len(self.calls) <= self.failures:
+            return TrialOutcome(
+                status="missing",
+                error="provider 503",
+                failure_kind=self.kind,
+                cost=None,
+                latency_ms=1,
+            )
+        return TrialOutcome(
+            status="completed",
+            reward=1.0,
+            success=1,
+            termination="user_stop",
+            tool_calls=1,
+            cost=self.cost,
+            latency_ms=1,
+        )
+
+
+def test_an_infrastructure_failure_is_retried_and_counted_once(tmp_path):
+    from agenteval.eval.report import build_report
+
+    store = RunStore(tmp_path / "run")
+    plan = make_plan(["1"])
+    plan = RunPlan(**{**plan.__dict__, "max_attempts": 2, "backoff_s": 0.0})
+    executor = FlakyExecutor(failures=1)
+    result = run_plan(plan, executor, store)
+
+    assert result["ran"] == 1
+    assert result["attempts"] == 2
+    attempts, _ = store.read_attempts()
+    assert [a["attempt"] for a in attempts] == [1, 2]
+    assert attempts[0]["status"] == "missing"
+    assert attempts[1]["status"] == "completed"
+
+    records, _ = store.read_records()
+    assert len(records) == 1, "a retried trial is one trial"
+    report = build_report(store, plan)
+    assert report["completed"] == 1
+    assert report["missing"] == 0
+    assert report["success"] == 1
+
+
+def test_a_business_failure_is_not_retried(tmp_path):
+    store = RunStore(tmp_path / "run")
+    plan = make_plan(["1"])
+    plan = RunPlan(**{**plan.__dict__, "max_attempts": 3, "backoff_s": 0.0})
+    executor = FlakyExecutor(failures=1, kind="business")
+    result = run_plan(plan, executor, store)
+    assert result["attempts"] == 1
+    records, _ = store.read_records()
+    assert records[0]["status"] == "missing"
+
+
+def test_attempts_are_bounded_and_resume_skips_an_exhausted_trial(tmp_path):
+    store = RunStore(tmp_path / "run")
+    plan = make_plan(["1"])
+    plan = RunPlan(**{**plan.__dict__, "max_attempts": 2, "backoff_s": 0.0})
+    executor = FlakyExecutor(failures=99)
+    result = run_plan(plan, executor, store)
+    assert result["attempts"] == 2
+    assert result["ran"] == 1
+
+    again = run_plan(plan, executor, store)
+    assert again["ran"] == 0
+    assert again["skipped"] == 1
+    assert len(executor.calls) == 2, "an exhausted trial must not be retried forever"
+
+
+def test_the_budget_stops_the_run(tmp_path):
+    store = RunStore(tmp_path / "run")
+    plan = make_plan(["1", "2", "3"])
+    plan = RunPlan(**{**plan.__dict__, "budget_max": 1.0})
+    executor = FlakyExecutor(failures=0, cost=0.6)
+    result = run_plan(plan, executor, store)
+    assert result["ran"] == 2, "0.6 + 0.6 >= 1.0 stops before the third trial"
+    assert result["stopped"] == "budget"
+    assert result["spent"] == pytest.approx(1.2)
+
+
+def test_an_unknown_cost_stops_further_spending(tmp_path):
+    store = RunStore(tmp_path / "run")
+    plan = make_plan(["1", "2"])
+    plan = RunPlan(**{**plan.__dict__, "budget_max": 5.0})
+    executor = FlakyExecutor(failures=0, cost=None)
+    result = run_plan(plan, executor, store)
+    assert result["ran"] == 1
+    assert result["stopped"] == "unknown_cost"

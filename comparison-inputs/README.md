@@ -9,6 +9,7 @@ compared. Nothing here contains an answer: only ids, configuration and settings.
 | Domain | `retail`, English, text only |
 | Split | `project-self-split`, selection by task id only (no task content, no evaluation criteria) |
 | Seed | 42 |
+| Status of the lists | **frozen** (2026-12-17): they are the shared contract and will not change |
 | Trials | 1 per task (extension to 3 is a separate, pre-registered step) |
 | Grader | `tau2.evaluator.evaluator.evaluate_simulation`, `EvaluationType.ALL`, `solo_mode=False` |
 | Run limits | `max_steps=100`, `max_errors=10` |

@@ -23,7 +23,9 @@
   "manifest_sha": "01d90305049a3863f7be0163bde894913ea8fa1d3da9e0e652bf45d9e82ff810",
   "budget_max": null,
   "currency": "CNY",
-  "created_utc": "2026-12-11T02:16:02+00:00",
+  "created_utc": "2026-12-17T07:15:57+00:00",
   "model": null,
+  "max_attempts": 1,
+  "backoff_s": 1.0,
   "planned": 12
 }

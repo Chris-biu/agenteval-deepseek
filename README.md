@@ -58,7 +58,7 @@ recorded under `evidence/`.
 
 ```powershell
 # checks and the offline episode loop
-.venv/Scripts/python.exe -m pytest -q                      # 199 offline tests
+.venv/Scripts/python.exe -m pytest -q                      # 210 offline tests
 .venv/Scripts/python.exe -m agenteval doctor               # interpreter, pin, config
 .venv/Scripts/python.exe -m agenteval demo --offline       # replay a scripted episode, write a trace
 .venv/Scripts/python.exe -m agenteval validate             # V gate: six runs, V off and on
@@ -99,6 +99,14 @@ see `docs/LIVE-STATUS.md`. The three-minute walkthrough is `docs/DEMO.md`.
 | `reports/m4.1-dev-matrix.md` | five arms on dev, pairings vs B, 4 regressions explained | every row `online verified: no` |
 | `reports/comparison/trials.csv` | 60 rows in the shared column contract | other implementation's export missing |
 
+Production hardening (exactly-once tool execution, cost accounting and hard cap,
+bounded retries, failure taxonomy, credential hygiene) is recorded in
+`evidence/production-hardening.md`; the operating procedure is `docs/RUNBOOK.md`.
+
+Production hardening (exactly-once tool execution, cost accounting and hard cap,
+bounded retries, failure taxonomy, credential hygiene) is recorded in
+`evidence/production-hardening.md`; the operating procedure is `docs/RUNBOOK.md`.
+
 Nothing here is a capability result. The oracle replay (12/12) proves the grader
 is wired; the silent control (0/12) proves it discriminates. Both are labelled in
 the evidence files.
@@ -132,7 +140,7 @@ written to a trace — only the variable name and whether it is set.
 
 ```
 configs/          offline, live example, and the five arms
-docs/             upstream pin, fixtures, V coverage, live status, demo, resume drafts
+docs/             upstream pin, fixtures, V coverage, live status, runbook, demo, resume drafts
 evidence/         per-milestone acceptance records (commands, exit codes, output)
 fixtures/         offline scripted-model episodes, including the fault cases
 manifests/        task id lists, their hashes, and the freeze record
@@ -145,7 +153,7 @@ src/agenteval/
   strategies/     R routing, C context, V write validation
   eval/           runner, store, report, attribution, matrix, comparison, smoke
   loop/           practice driver, dispatcher, fault injection, recovery
-tests/            199 offline tests
+tests/            210 offline tests
 vendor/           pinned upstream checkout (git-ignored)
 ```
 
@@ -161,5 +169,5 @@ python -m venv .venv-clean
 .venv-clean/Scripts/python.exe -m agenteval report --run-id m4.1-dev-b
 ```
 
-Verified on 2026-12-11: 199 passed, demo PASS, report `12 / 12`, no credentials
+Verified on 2026-12-17: 210 passed, demo PASS, report `12 / 12`, no credentials
 present. See `evidence/m4.2-clean-repro.md`.

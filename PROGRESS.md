@@ -1,6 +1,6 @@
 # AgentEval｜DeepSeek 执行记录
 
-当前任务：**等待负责人确认公共清单与预算**。离线部分全部完成；M1.2、M4.1、M4.2 为部分完成，缺口是未登记模型／密钥／额度。验收反馈的三项返工已完成（见 2026-12-11 记录）。
+当前任务：**等模型与价格表**。离线部分全部完成；M1.2、M4.1、M4.2 为部分完成，缺口是模型 ID／密钥／单价。2026-12-17 起按生产级标准自行决策并加固（见该日记录与 `docs/RUNBOOK.md`），清单已冻结为公共清单。
 
 | 编号 | 交付点 | 状态 | 验收证据（命令、退出码、相对路径） |
 | --- | --- | --- | --- |
@@ -269,3 +269,41 @@
 V 规则调整：首次重跑 V 退化 6/12，全部因“未先读订单状态”。订单状态检查降为**记录项**而非拒绝（工具本身会拒绝错误状态，评分器也不要求先读）；改后退化降为 4/12，剩余 4 题（81/84/98/106）是预期动作不含身份核验、而 V 要求先核验——保留规则并注明这是重放脚本的产物，需在在线组重测。
 
 `python -m pytest`：199 passed。干净 venv 复验：199 passed、demo PASS、report 12/12、manifests verify ok。
+
+### 2026-12-17 · 生产化加固（负责人授权：一切自行决定，按工业生产标准）
+
+负责人指示“一切都由你来决定，以工业生产 agent 的标准为我们的项目标准”。据此做了六项决定并落地：
+
+| 决定 | 落地 | 证据 |
+| --- | --- | --- |
+| 清单冻结为公共清单，不再变动 | `manifests/*.json` 与 `FREEZE.json` 一致；`comparison-inputs/` 同步 | `manifests verify` ok |
+| 重复调用必须“至多执行一次” | `adapters/at_most_once.py` 包住所有臂的环境：同 ID 第二次返回缓存回执，不触库 | `test_repeated_call_id_executes_once_and_replays_the_receipt` |
+| 费用必须可算，上限必须可执行 | `budget.prices` 进配置；`cost` 由 token×单价计算；`spent>=max_total` 或成本未知即停 | `test_the_budget_stops_the_run`、`test_an_unknown_cost_stops_further_spending` |
+| 重试只给基础设施故障 | `retry.max_attempts`（按试验）＋`retry.model_retries`（按调用，指数退避）；业务失败与协议失败不重试；关掉 litellm 自带重试 | `test_an_infrastructure_failure_is_retried_and_counted_once` 等 5 个 |
+| 失败要分因，不能都算模型错 | 记录与报告新增 `failure_kind`（infrastructure/protocol/business） | `report` 输出 `Missing by cause` |
+| 凭据不得出现在任何输出 | 仅从环境变量读取；doctor 只报存在与否 | `tests/test_security.py` 3 passed |
+
+新增 `docs/RUNBOOK.md`：上线前检查、先冒烟再矩阵、停机原因与处置、数据位置、报数前检查、已定决策清单。
+
+验证：`python -m pytest` **210 passed**；五臂 dev 矩阵不变（B/R/C 12/12、V/F 8/12），说明回执缓存与重试不触碰合法轨迹。证据 `evidence/production-hardening.md`。
+
+仍缺：模型 ID、导出的凭据、单价表（`budget.prices`）——配置齐备即可按 RUNBOOK 执行三题冒烟与五组留出实验。
+
+### 2026-12-17 · 生产化加固（负责人授权：一切自行决定，按工业生产标准）
+
+负责人指示“一切都由你来决定，以工业生产 agent 的标准为我们的项目标准”。据此做了六项决定并落地：
+
+| 决定 | 落地 | 证据 |
+| --- | --- | --- |
+| 清单冻结为公共清单，不再变动 | `manifests/*.json` 与 `FREEZE.json` 一致；`comparison-inputs/` 同步 | `manifests verify` ok |
+| 重复调用必须“至多执行一次” | `adapters/at_most_once.py` 包住所有臂的环境：同 ID 第二次返回缓存回执，不触库 | `test_repeated_call_id_executes_once_and_replays_the_receipt` |
+| 费用必须可算，上限必须可执行 | `budget.prices` 进配置；`cost` 由 token×单价计算；`spent>=max_total` 或成本未知即停 | `test_the_budget_stops_the_run`、`test_an_unknown_cost_stops_further_spending` |
+| 重试只给基础设施故障 | `retry.max_attempts`（按试验）＋`retry.model_retries`（按调用，指数退避）；业务失败与协议失败不重试；关掉 litellm 自带重试 | `test_an_infrastructure_failure_is_retried_and_counted_once` 等 5 个 |
+| 失败要分因，不能都算模型错 | 记录与报告新增 `failure_kind`（infrastructure/protocol/business） | `report` 输出 `Missing by cause` |
+| 凭据不得出现在任何输出 | 仅从环境变量读取；doctor 只报存在与否 | `tests/test_security.py` 3 passed |
+
+新增 `docs/RUNBOOK.md`：上线前检查、先冒烟再矩阵、停机原因与处置、数据位置、报数前检查、已定决策清单。
+
+验证：`python -m pytest` **210 passed**；五臂 dev 矩阵不变（B/R/C 12/12、V/F 8/12），说明回执缓存与重试不触碰合法轨迹。证据 `evidence/production-hardening.md`。
+
+仍缺：模型 ID、导出的凭据、单价表（`budget.prices`）——配置齐备即可按 RUNBOOK 执行三题冒烟与五组留出实验。

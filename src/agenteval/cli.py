@@ -482,6 +482,8 @@ def _plan_for(args: argparse.Namespace, config: Any) -> Any:
         currency=config.budget.currency,
         created_utc=now_utc(),
         model=config.agent.model,
+        max_attempts=config.retry.max_attempts,
+        backoff_s=config.retry.backoff_s,
     )
 
 
@@ -510,8 +512,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(f"run            {plan.run_id}")
     print(f"arm/mode       {plan.arm} / {plan.mode}")
     print(f"planned        {result['planned']}")
-    print(f"ran            {result['ran']}")
-    print(f"skipped        {result['skipped']} (already recorded)")
+    print(f"ran            {result['ran']} ({result['attempts']} attempt(s))")
+    print(f"skipped        {result['skipped']} (already recorded or out of attempts)")
+    if result.get("stopped"):
+        print(f"stopped        {result['stopped']}")
     print(f"spent          {result['spent']:.4f} {result['currency']}")
     print(f"index          {indexed} records" + (f", {len(problems)} damaged" if problems else ""))
     print(f"records        {store.run_dir / 'trials'}")
@@ -538,8 +542,10 @@ def cmd_resume(args: argparse.Namespace) -> int:
     indexed, problems = store.rebuild_index()
     print(f"run            {plan.run_id}")
     print(f"planned        {result['planned']}")
-    print(f"ran            {result['ran']}")
-    print(f"skipped        {result['skipped']} (already recorded)")
+    print(f"ran            {result['ran']} ({result['attempts']} attempt(s))")
+    print(f"skipped        {result['skipped']} (already recorded or out of attempts)")
+    if result.get("stopped"):
+        print(f"stopped        {result['stopped']}")
     print(f"index          {indexed} records" + (f", {len(problems)} damaged" if problems else ""))
     return 0
 

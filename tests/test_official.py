@@ -163,12 +163,11 @@ def test_live_mode_is_blocked_with_a_readable_reason(tmp_path):
     assert "profile=live" in str(excinfo.value)
 
 
-def test_repeated_call_id_is_executed_twice_on_the_official_path():
-    """Records a real property of upstream: it has no call-id cache.
+def test_repeated_call_id_executes_once_and_replays_the_receipt():
+    """Upstream has no call-id cache; the platform boundary supplies one.
 
-    The orchestrator executes every tool call it is given. So duplicate
-    protection cannot be assumed from the environment; the agent must not
-    re-emit an id, and V is the boundary that refuses a repeated write.
+    The first call executes and is cached; the second returns the same receipt
+    without touching the database again.
     """
     task_id = SMOKE_TASKS[0]
 
@@ -193,10 +192,47 @@ def test_repeated_call_id_is_executed_twice_on_the_official_path():
             return AssistantTurn(content="Done.")
 
     run = run_official_episode(task_id, DuplicateModel(), ["Thanks."])
-    repeated = [
-        message["id"] for message in run.messages if message.get("role") == "tool"
-    ].count("same-id")
-    assert repeated == 2, "upstream executed the same call id twice"
+    receipts = [
+        message for message in run.messages if message.get("role") == "tool"
+        and message.get("id") == "same-id"
+    ]
+    assert len(receipts) == 2, "both turns still get an answer"
+    assert receipts[0]["content"] == receipts[1]["content"], "the second is the cached receipt"
+    assert run.duplicate_calls == 1, "exactly one duplicate was suppressed"
+    assert run.tool_calls == 2  # the trajectory records both answers
+
+
+def test_distinct_call_ids_still_execute_independently():
+    task_id = SMOKE_TASKS[0]
+
+    class TwoCalls:
+        name = "two-calls"
+
+        def __init__(self) -> None:
+            self.cursor = 0
+
+        def step(self, visible_history, public_policy, tools) -> AssistantTurn:
+            self.cursor += 1
+            if self.cursor == 1:
+                return AssistantTurn(
+                    tool_calls=(
+                        ToolCall(id="id-a", name="get_order_details",
+                                 arguments={"order_id": "#W3792453"}),
+                    )
+                )
+            if self.cursor == 2:
+                return AssistantTurn(
+                    tool_calls=(
+                        ToolCall(id="id-b", name="get_order_details",
+                                 arguments={"order_id": "#W7181492"}),
+                    )
+                )
+            return AssistantTurn(content="Done.")
+
+    run = run_official_episode(task_id, TwoCalls(), ["Thanks."])
+    assert run.duplicate_calls == 0
+    receipts = [m for m in run.messages if m.get("role") == "tool"]
+    assert {m["id"] for m in receipts} == {"id-a", "id-b"}
 
 
 def test_legitimate_tool_names_in_history_do_not_trip_the_leak_check():

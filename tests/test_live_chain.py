@@ -51,7 +51,9 @@ def _live_config(tmp_path, base_url: str, *, cap: float | None = 1.0, profile: s
             "currency": "CNY",
             "max_total": cap,
             "price_source": "stub endpoint: zero cost per token",
+            "prices": {"input_per_1k": 0.001, "output_per_1k": 0.002},
         },
+        "retry": {"max_attempts": 1, "model_retries": 0, "backoff_s": 0.0},
     }
     path = tmp_path / f"live-{profile}.json"
     path.write_text(json.dumps(document, indent=2), encoding="utf-8")
@@ -175,7 +177,12 @@ def test_usage_and_the_online_flag_are_recorded(live_run):
     _, outcome, _ = live_run
     assert outcome.input_tokens and outcome.input_tokens > 0
     assert outcome.output_tokens and outcome.output_tokens > 0
-    assert outcome.cost is None, "no price source is wired; cost must stay unknown"
+    # with a price table in the config the cost is computed, not left unknown
+    expected = round(
+        outcome.input_tokens / 1000 * 0.001 + outcome.output_tokens / 1000 * 0.002, 6
+    )
+    assert outcome.cost == expected
+    assert outcome.cost > 0
     assert outcome.extra["online_verified"] is True
     assert outcome.extra["leak_problems"] == []
     assert outcome.extra["agent_model"] == "openai/stub-agent"
@@ -274,3 +281,43 @@ def test_smoke_live_runs_through_the_cli(tmp_path):
         assert record["online_verified"] is True
         assert record["status"] == "completed"
         assert record["input_tokens"] > 0
+
+
+# -- resilience ---------------------------------------------------------------
+
+
+def test_a_transient_provider_error_is_retried(tmp_path):
+    from agenteval.agent.live import LiteLLMModel
+
+    task_id = SMOKE[0]
+    calls, final, _ = _script_for(task_id)
+    with StubLLM(calls, final_message=final, fail_first=1) as stub:
+        model = LiteLLMModel(
+            model="openai/stub-agent",
+            api_key="test",
+            base_url=stub.base_url,
+            max_retries=2,
+            backoff_s=0.01,
+        )
+        turn = model.step([], "policy", [])
+        assert turn is not None
+        assert model.retries_used == 1
+        assert stub.agent_calls == 1
+        assert sum(1 for r in stub.requests if r.get("failed")) == 1
+
+
+def test_retries_are_bounded_and_raise_model_error(tmp_path):
+    from agenteval.agent.live import LiteLLMModel, ModelError
+
+    with StubLLM([], final_message="x", fail_first=5) as stub:
+        model = LiteLLMModel(
+            model="openai/stub-agent",
+            api_key="test",
+            base_url=stub.base_url,
+            max_retries=2,
+            backoff_s=0.0,
+        )
+        with pytest.raises(ModelError):
+            model.step([], "policy", [])
+        assert model.retries_used == 2
+        assert stub.fail_remaining == 2  # 3 attempts consumed 3 of 5 failures
